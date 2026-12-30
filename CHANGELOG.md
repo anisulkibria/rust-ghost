@@ -15,6 +15,11 @@ and versions follow the policy below.
   Ghost themes read, and the matching `gh-font-…` classes on `<body>`. Before,
   the setting was saved and nothing used it. Headings made in the page builder
   follow it too.
+- A theme's demo can bring the accent color the theme was designed with
+  (`accent_color` in the manifest). Installing the demo sets it under
+  Settings → General; removing the demo puts back the one the site had.
+- Slider & Carousel: the accent and the color of a panel can be the site's
+  accent color, and follow it when it changes. New sliders start that way.
 - Docs & Updates, a thirteenth app: documentation, a helpdesk and product
   updates, each at its own address, with search, "Was this helpful?",
   members' and paid spaces, Markdown import and export (also
@@ -81,6 +86,11 @@ and versions follow the policy below.
 
 ### Changed
 
+- The accent color under Settings → General reaches every theme. Wayletter and
+  Wellspring take all their color from it, and words on it, on buttons, badges
+  and the box that asks readers to subscribe, turn dark when the accent is too
+  light for white. Apps do the same through `--…-on-accent`, which a theme can
+  set.
 - Building from source needs Rust 1.100 or newer. `rust-toolchain.toml` picks
   1.101.0, which `rustup` installs by itself.
 - A site with no publication icon shows Vuuut's "v" as its favicon instead of

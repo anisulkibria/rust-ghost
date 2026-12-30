@@ -77,7 +77,7 @@ pub const MEMBERS_CTA_STYLES: &str = r#".gh-post-upgrade-cta-content,
     font-family: var(--gh-font-body, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, 'Open Sans', 'Helvetica Neue', sans-serif);
     text-align: center;
     width: 100%;
-    color: #ffffff;
+    color: oklch(from var(--ghost-accent-color, #15171a) clamp(0, (.68 - l) * 1000, 1) 0 0);
     font-size: 16px;
 }
 
@@ -87,7 +87,7 @@ pub const MEMBERS_CTA_STYLES: &str = r#".gh-post-upgrade-cta-content,
 }
 
 .gh-post-upgrade-cta h2 {
-    color: #ffffff;
+    color: inherit;
     font-size: 28px;
     letter-spacing: -0.2px;
     margin: 0;
@@ -105,7 +105,7 @@ pub const MEMBERS_CTA_STYLES: &str = r#".gh-post-upgrade-cta-content,
 }
 
 .gh-post-upgrade-cta a {
-    color: #ffffff;
+    color: inherit;
     cursor: pointer;
     font-weight: 500;
     box-shadow: none;
@@ -113,7 +113,7 @@ pub const MEMBERS_CTA_STYLES: &str = r#".gh-post-upgrade-cta-content,
 }
 
 .gh-post-upgrade-cta a:hover {
-    color: #ffffff;
+    color: inherit;
     opacity: 0.8;
     box-shadow: none;
     text-decoration: underline;
@@ -122,6 +122,7 @@ pub const MEMBERS_CTA_STYLES: &str = r#".gh-post-upgrade-cta-content,
 .gh-post-upgrade-cta a.gh-btn {
     display: block;
     background: #ffffff;
+    color: oklch(from var(--ghost-accent-color, #15171a) min(l, .55) c h);
     text-decoration: none;
     margin: 28px 0 0;
     padding: 8px 18px;

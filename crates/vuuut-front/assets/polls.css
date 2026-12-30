@@ -8,7 +8,7 @@
  */
 .vpl {
   --vpl-a: var(--vpl-accent, var(--ghost-accent-color, #3a5ccc));
-  --vpl-on-a: var(--vpl-on-accent, #fff);
+  --vpl-on-a: var(--vpl-on-accent, oklch(from var(--vpl-a) clamp(0, (.68 - l) * 1000, 1) 0 0));
   --vpl-fg: currentColor;
   --vpl-line: color-mix(in srgb, currentColor 14%, transparent);
   --vpl-soft: color-mix(in srgb, currentColor 5%, transparent);

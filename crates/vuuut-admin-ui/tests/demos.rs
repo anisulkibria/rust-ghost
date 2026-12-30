@@ -279,6 +279,7 @@ async fn installed_themes_with_demo_folders_are_offered_and_install_as_one_batch
 
     let nav = json!([{"label":"Home","url":"/"}]);
     f.state.settings.set(db, "navigation", &nav).await.unwrap();
+    f.state.settings.set(db, "accent_color", &json!("#0b7285")).await.unwrap();
     // The site still has the About page it began with, which makes room for
     // the demo's: all four of the demo's pages are added.
     let installed = submit(&f, &cookie, "theme", &[("theme", STUDIO), ("images", "1")]).await;
@@ -306,6 +307,7 @@ async fn installed_themes_with_demo_folders_are_offered_and_install_as_one_batch
     assert!(batches[0].remaining.contains(&(Kind::Services, 8)));
     let custom = f.state.settings.get("custom_theme_settings").unwrap();
     assert_eq!(custom[STUDIO]["visit_phone"], "+44 117 496 0123");
+    assert_eq!(f.state.settings.get_str("accent_color").as_deref(), Some("#7a4b9a"), "the demo's accent");
     let menu = f.state.settings.get("navigation").unwrap();
     let urls: Vec<&str> = menu.as_array().unwrap().iter().filter_map(|l| l["url"].as_str()).collect();
     assert!(urls.starts_with(&["/", "/about/", "/style-guide/"]), "the theme's own menu: {urls:?}");
@@ -320,6 +322,7 @@ async fn installed_themes_with_demo_folders_are_offered_and_install_as_one_batch
     assert!(vuuut_db::repos::ecom::discounts(db).await.is_empty());
     assert!(vuuut_db::repos::popups::list(db).await.unwrap().is_empty());
     assert_eq!(f.state.settings.get("navigation"), Some(nav));
+    assert_eq!(f.state.settings.get_str("accent_color").as_deref(), Some("#0b7285"), "the site's own is back");
 }
 
 #[tokio::test]
@@ -763,6 +766,7 @@ fn vuuut_test_content_dir() -> std::path::PathBuf {
             "description": "A booking business with a journal and a small shop.",
             "tools": ["booking"],
             "theme_settings": {"visit_phone": "+44 117 496 0123"},
+            "accent_color": "#7A4B9A",
             "discounts": [
                 {"code": "set 10", "kind": "percent", "value": 250, "min_subtotal_cents": 32000},
                 {"code": "", "kind": "percent", "value": 5}

@@ -3,6 +3,7 @@
  * theme's page, in its font and accent colour, light or dark. */
 .vi {
   --vi-accent: var(--ghost-accent-color, #1f5fbf);
+  --vi-on-accent: oklch(from var(--vi-accent) clamp(0, (.68 - l) * 1000, 1) 0 0);
   --vi-accent-soft: color-mix(in srgb, var(--vi-accent) 10%, transparent);
   --vi-line: color-mix(in srgb, currentColor 11%, transparent);
   --vi-tint: color-mix(in srgb, currentColor 4%, transparent);
@@ -36,7 +37,7 @@
 .vi-n { text-align: right; font-variant-numeric: tabular-nums; }
 
 /* buttons and chips */
-.vi-btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 44px; padding: 0 20px; border-radius: 10px; border: 0; background: var(--vi-accent); color: #fff !important; font-weight: 650; cursor: pointer; white-space: nowrap; transition: filter .15s, transform .15s; }
+.vi-btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 44px; padding: 0 20px; border-radius: 10px; border: 0; background: var(--vi-accent); color: var(--vi-on-accent) !important; font-weight: 650; cursor: pointer; white-space: nowrap; transition: filter .15s, transform .15s; }
 .vi-btn:hover { filter: brightness(1.08); transform: translateY(-1px); }
 .vi-btn-ghost { background: transparent; color: inherit !important; box-shadow: inset 0 0 0 1.5px var(--vi-line); }
 .vi-btn-sm { min-height: 36px; padding: 0 14px; font-size: 14px; }
@@ -44,12 +45,12 @@
 .vi-actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 22px; }
 .vi-chips { display: flex; flex-wrap: wrap; gap: 8px; margin: 16px 0 0; }
 .vi-chip { display: inline-flex; align-items: center; min-height: 32px; padding: 0 12px; border-radius: 999px; background: var(--vi-tint); font-size: 13.5px; font-weight: 600; }
-.vi-chip.on { background: var(--vi-accent); color: #fff; }
+.vi-chip.on { background: var(--vi-accent); color: var(--vi-on-accent); }
 
 /* the bar */
 .vi-nav { display: flex; align-items: center; gap: 18px; flex-wrap: wrap; padding: 12px 0 18px; border-bottom: 1px solid var(--vi-line); margin-bottom: 28px; }
 .vi-brand { display: flex; align-items: center; gap: 10px; font-weight: 750; font-size: 17px; }
-.vi-crest { width: 38px; height: 38px; border-radius: 10px; object-fit: contain; display: grid; place-items: center; background: var(--vi-accent); color: #fff; font-size: 14px; font-weight: 800; }
+.vi-crest { width: 38px; height: 38px; border-radius: 10px; object-fit: contain; display: grid; place-items: center; background: var(--vi-accent); color: var(--vi-on-accent); font-size: 14px; font-weight: 800; }
 .vi-nav-links { display: flex; flex-wrap: wrap; gap: 4px; flex: 1; }
 .vi-nav-item { padding: 7px 12px; border-radius: 8px; font-weight: 550; font-size: 14.5px; color: var(--vi-soft); }
 .vi-nav-item:hover, .vi-nav-item.on { background: var(--vi-tint); color: inherit; }
@@ -135,7 +136,7 @@ a.vi-notice:hover { background: var(--vi-tint); }
 /* forms */
 .vi-form fieldset { border: 0; padding: 0; margin: 0 0 22px; min-width: 0; }
 .vi-form legend { display: flex; align-items: center; gap: 10px; font-weight: 750; font-size: 17px; margin-bottom: 12px; padding: 0; }
-.vi-form legend i { display: inline-grid; place-items: center; width: 28px; height: 28px; border-radius: 50%; background: var(--vi-accent); color: #fff; font-style: normal; font-size: 13.5px; font-weight: 750; }
+.vi-form legend i { display: inline-grid; place-items: center; width: 28px; height: 28px; border-radius: 50%; background: var(--vi-accent); color: var(--vi-on-accent); font-style: normal; font-size: 13.5px; font-weight: 750; }
 .vi-field { display: flex; flex-direction: column; gap: 6px; margin-bottom: 14px; flex: 1; min-width: 0; }
 .vi-field > span { font-size: 13.5px; font-weight: 600; color: var(--vi-soft); }
 .vi-field input, .vi-field select, .vi-field textarea { width: 100%; min-height: 50px; padding: 12px 14px; border-radius: min(12px, calc(var(--vi-radius) * .75)); border: 1.5px solid color-mix(in srgb, currentColor 16%, transparent); background: var(--vi-field-bg, Canvas); font-size: 16px; line-height: 1.3; transition: border-color .15s, box-shadow .15s, background-color .15s; -webkit-appearance: none; appearance: none; }

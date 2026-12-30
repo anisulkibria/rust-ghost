@@ -4,6 +4,7 @@
  * index. Collapses to one column on small screens. */
 .vq {
   --vq-accent: var(--ghost-accent-color, #3a56d4);
+  --vq-on-accent: oklch(from var(--vq-accent) clamp(0, (.68 - l) * 1000, 1) 0 0);
   --vq-line: color-mix(in srgb, currentColor 12%, transparent);
   --vq-line-strong: color-mix(in srgb, currentColor 20%, transparent);
   --vq-tint: color-mix(in srgb, currentColor 3.5%, transparent);
@@ -31,7 +32,7 @@
 .vq-ok { background: color-mix(in srgb, #2f9e5b 14%, transparent); }
 
 /* buttons, pills, badges */
-.vq-btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 40px; padding: 0 18px; border-radius: 10px; border: 0; background: var(--vq-accent); color: #fff !important; font-weight: 650; font-size: 14.5px; text-decoration: none !important; cursor: pointer; white-space: nowrap; transition: transform .15s, filter .15s; }
+.vq-btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 40px; padding: 0 18px; border-radius: 10px; border: 0; background: var(--vq-accent); color: var(--vq-on-accent) !important; font-weight: 650; font-size: 14.5px; text-decoration: none !important; cursor: pointer; white-space: nowrap; transition: transform .15s, filter .15s; }
 .vq-btn:hover { filter: brightness(1.08); }
 .vq-btn:active { transform: translateY(1px); }
 .vq-btn-sm { min-height: 34px; padding: 0 12px; font-size: 13.5px; }
@@ -139,7 +140,7 @@
 .vq-trow-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 6px; margin-top: 3px; font-size: 13px; color: var(--vq-soft); }
 .vq-trow-meta .vq-name { font-weight: 600; font-size: 13px; }
 .vq-flag { font-size: 13px; } .vq-flag-ok { color: #2f9e5b; font-weight: 800; }
-.vq-new { font-size: 11.5px; font-weight: 700; padding: 1px 8px; border-radius: 999px; background: var(--vq-accent); color: #fff !important; text-decoration: none; }
+.vq-new { font-size: 11.5px; font-weight: 700; padding: 1px 8px; border-radius: 999px; background: var(--vq-accent); color: var(--vq-on-accent) !important; text-decoration: none; }
 .vq-new-dot { background: color-mix(in srgb, var(--vq-accent) 14%, transparent); color: var(--vq-accent) !important; }
 .vq-tags { display: inline-flex; flex-wrap: wrap; gap: 4px; }
 .vq-tag { display: inline-flex; align-items: center; gap: 4px; padding: 1px 8px; border-radius: 6px; font-size: 12px; font-weight: 600; text-decoration: none; background: var(--vq-tint); box-shadow: inset 0 0 0 1px var(--vq-line); color: var(--vq-soft) !important; }
@@ -154,7 +155,7 @@
 /* pager */
 .vq-pager { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 4px; }
 .vq-page { min-width: 36px; height: 36px; padding: 0 10px; display: inline-grid; place-items: center; border-radius: 9px; text-decoration: none; font-weight: 650; font-size: 14px; box-shadow: inset 0 0 0 1px var(--vq-line); }
-.vq-page:hover { background: var(--vq-tint); } .vq-page.on { background: var(--vq-accent); color: #fff; box-shadow: none; }
+.vq-page:hover { background: var(--vq-tint); } .vq-page.on { background: var(--vq-accent); color: var(--vq-on-accent); box-shadow: none; }
 .vq-page-gap { padding: 0 4px; color: var(--vq-soft); }
 
 /* side */

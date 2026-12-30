@@ -42,7 +42,7 @@ pub(crate) async fn general_page(
 <div class="row"><span class="ic tint-pink">{palette}</span>
 <div class="body"><div class="color-field">
 <input type="color" name="accent_color" value="{accent}" aria-label="Accent color">
-<div><span class="title" style="display:block">Accent color</span><span class="detail">{accent}</span></div>
+<div><span class="title" style="display:block">Accent color</span><span class="detail">Now {accent}. Every theme and app takes the color of its buttons, links and highlights from here.</span></div>
 </div></div></div>
 {icon_field}
 {logo_field}

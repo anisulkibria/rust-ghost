@@ -3,6 +3,7 @@
    accent colour and sets nothing outside .vn. */
 .vn {
   --vn-accent: var(--ghost-accent-color, #2457d6);
+  --vn-on-accent: oklch(from var(--vn-accent) clamp(0, (.68 - l) * 1000, 1) 0 0);
   --vn-ink: currentColor;
   --vn-soft: color-mix(in srgb, currentColor 62%, transparent);
   --vn-faint: color-mix(in srgb, currentColor 9%, transparent);
@@ -37,7 +38,7 @@
 .vn-search select { padding-right: 34px; background-image: linear-gradient(45deg, transparent 50%, currentColor 50%), linear-gradient(135deg, currentColor 50%, transparent 50%); background-position: calc(100% - 18px) 21px, calc(100% - 13px) 21px; background-size: 5px 5px; background-repeat: no-repeat; }
 .vn-search input:focus, .vn-search select:focus { outline: none; border-color: var(--vn-accent); box-shadow: 0 0 0 4px color-mix(in srgb, var(--vn-accent) 18%, transparent); }
 
-.vn-btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; height: 46px; padding: 0 22px; border: 0; border-radius: 12px; background: var(--vn-accent); color: #fff !important; font: inherit; font-size: 15px; font-weight: 600; text-decoration: none; cursor: pointer; white-space: nowrap; }
+.vn-btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; height: 46px; padding: 0 22px; border: 0; border-radius: 12px; background: var(--vn-accent); color: var(--vn-on-accent) !important; font: inherit; font-size: 15px; font-weight: 600; text-decoration: none; cursor: pointer; white-space: nowrap; }
 .vn-btn:hover { filter: brightness(1.08); }
 .vn-btn-ghost { background: transparent; color: inherit !important; border: 1px solid var(--vn-line); }
 .vn-btn-ghost:hover { border-color: currentColor; filter: none; }

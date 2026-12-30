@@ -3,6 +3,7 @@
  * theme retunes the custom properties or takes over with booking/*.hbs. */
 .vk, .vk-form, .vk-picker {
   --vk-accent: var(--ghost-accent-color, #1f4d3f);
+  --vk-on-accent: oklch(from var(--vk-accent) clamp(0, (.68 - l) * 1000, 1) 0 0);
   --vk-line: color-mix(in srgb, currentColor 14%, transparent);
   --vk-tint: color-mix(in srgb, currentColor 4%, transparent);
   --vk-soft: color-mix(in srgb, currentColor 62%, transparent);
@@ -21,7 +22,7 @@
 .vk-crumbs { font-size: 14px; margin: 6px 0 18px; } .vk-crumbs a { text-decoration: none; color: var(--vk-soft); }
 .vk-error, .vk-ok { padding: 12px 16px; border-radius: 12px; background: color-mix(in srgb, #d9483b 12%, transparent); margin: 0 0 16px; font-size: 15px; }
 .vk-ok { background: color-mix(in srgb, #2f9e5b 14%, transparent); }
-.vk-btn { display: inline-flex; align-items: center; justify-content: center; min-height: 48px; padding: 0 24px; border-radius: 999px; border: 0; background: var(--vk-accent); color: #fff !important; font: inherit; font-weight: 650; text-decoration: none !important; cursor: pointer; transition: transform .15s, filter .15s; }
+.vk-btn { display: inline-flex; align-items: center; justify-content: center; min-height: 48px; padding: 0 24px; border-radius: 999px; border: 0; background: var(--vk-accent); color: var(--vk-on-accent) !important; font: inherit; font-weight: 650; text-decoration: none !important; cursor: pointer; transition: transform .15s, filter .15s; }
 .vk-btn:hover { transform: translateY(-1px); filter: brightness(1.07); }
 .vk-btn[disabled] { opacity: .7; }
 .vk-btn-ghost { background: transparent; color: inherit !important; box-shadow: inset 0 0 0 1.5px var(--vk-line); }
@@ -49,7 +50,7 @@
 .vk-booker { border-radius: 24px; border: 1px solid var(--vk-line); padding: 26px; background: var(--vk-tint); }
 .vk-step { margin-bottom: 26px; }
 .vk-step-h { display: flex; align-items: center; gap: 10px; font-weight: 700; font-size: 17px; margin: 0 0 14px; }
-.vk-step-h span { display: grid; place-items: center; width: 28px; height: 28px; border-radius: 50%; background: var(--vk-accent); color: #fff; font-size: 13px; }
+.vk-step-h span { display: grid; place-items: center; width: 28px; height: 28px; border-radius: 50%; background: var(--vk-accent); color: var(--vk-on-accent); font-size: 13px; }
 .vk-who { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 10px; }
 .vk-who-chip { display: flex; align-items: center; gap: 10px; padding: 10px 12px; border-radius: 14px; border: 1.5px solid var(--vk-line); text-decoration: none; transition: border-color .15s; }
 .vk-who-chip:hover { border-color: currentColor; } .vk-who-chip.on { border-color: var(--vk-accent); box-shadow: 0 0 0 3px color-mix(in srgb, var(--vk-accent) 18%, transparent); }
@@ -63,7 +64,7 @@
 .vk-day { display: grid; place-items: center; aspect-ratio: 1; border-radius: 50%; font-size: 15px; color: color-mix(in srgb, currentColor 35%, transparent); text-decoration: none; }
 .vk-day.free { color: inherit; font-weight: 650; background: color-mix(in srgb, var(--vk-accent) 10%, transparent); }
 .vk-day.free:hover { background: color-mix(in srgb, var(--vk-accent) 22%, transparent); }
-.vk-day.on { background: var(--vk-accent) !important; color: #fff; }
+.vk-day.on { background: var(--vk-accent) !important; color: var(--vk-on-accent); }
 .vk-day.today { box-shadow: inset 0 0 0 1.5px currentColor; }
 .vk-times-part { margin-bottom: 12px; } .vk-times-part small { display: block; font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: .08em; color: var(--vk-soft); margin-bottom: 6px; }
 .vk-times { display: grid; grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); gap: 8px; }
@@ -71,7 +72,7 @@
 .vk-time span { display: grid; place-items: center; min-height: 44px; padding: 6px; border-radius: 12px; border: 1.5px solid var(--vk-line); font-weight: 650; cursor: pointer; line-height: 1.15; background: Canvas; color: CanvasText; transition: all .12s; }
 .vk-time span small { font-weight: 500; font-size: 11.5px; color: var(--vk-soft); }
 .vk-time span:hover { border-color: var(--vk-accent); }
-.vk-time input:checked + span { background: var(--vk-accent); border-color: var(--vk-accent); color: #fff; } .vk-time input:checked + span small { color: rgba(255,255,255,.8); }
+.vk-time input:checked + span { background: var(--vk-accent); border-color: var(--vk-accent); color: var(--vk-on-accent); } .vk-time input:checked + span small { color: rgba(255,255,255,.8); }
 .vk-time input:focus-visible + span { outline: 2px solid var(--vk-accent); outline-offset: 2px; }
 .vk-tz { font-size: 13px; color: var(--vk-soft); margin: 6px 0 0; }
 .vk-fields { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
@@ -88,10 +89,10 @@
 /* the customer's booking */
 .vk-manage { max-width: 720px; }
 .vk-done { text-align: center; padding: 20px 0 10px; } .vk-done h1 { font-size: clamp(32px, 4vw, 46px); margin: 12px 0 0; }
-.vk-done-ic { display: inline-grid; place-items: center; width: 64px; height: 64px; border-radius: 50%; background: var(--vk-accent); color: #fff; font-size: 28px; }
+.vk-done-ic { display: inline-grid; place-items: center; width: 64px; height: 64px; border-radius: 50%; background: var(--vk-accent); color: var(--vk-on-accent); font-size: 28px; }
 .vk-new .vk-done-ic { animation: vk-pop .5s cubic-bezier(.2,1.6,.4,1); } @keyframes vk-pop { from { transform: scale(.3); opacity: 0; } }
 .vk-ticket { display: grid; grid-template-columns: 110px minmax(0, 1fr); margin: 28px 0 20px; border-radius: 22px; border: 1px solid var(--vk-line); overflow: hidden; }
-.vk-ticket-date { display: grid; place-items: center; align-content: center; background: var(--vk-accent); color: #fff; line-height: 1; } .vk-ticket-date b { font-size: 40px; } .vk-ticket-date span { text-transform: uppercase; letter-spacing: .1em; font-size: 13px; margin-top: 4px; }
+.vk-ticket-date { display: grid; place-items: center; align-content: center; background: var(--vk-accent); color: var(--vk-on-accent); line-height: 1; } .vk-ticket-date b { font-size: 40px; } .vk-ticket-date span { text-transform: uppercase; letter-spacing: .1em; font-size: 13px; margin-top: 4px; }
 .vk-ticket-body { padding: 20px 24px; } .vk-ticket-body h2 { margin: 0 0 8px; font-size: 22px; } .vk-ticket-body p { margin: 0 0 4px; }
 .vk-ref { font-size: 14px; color: var(--vk-soft); margin-top: 10px !important; }
 .vk-actions { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; } .vk-cancel { margin: 0; }

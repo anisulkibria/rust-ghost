@@ -12,6 +12,7 @@
 
 .vtb {
   --vtb-accent-c: var(--vtb-accent, var(--ghost-accent-color, #3b5bdb));
+  --vtb-on-accent: oklch(from var(--vtb-accent-c) clamp(0, (.68 - l) * 1000, 1) 0 0);
   --vtb-line: var(--vtb-border, color-mix(in srgb, currentColor 13%, transparent));
   --vtb-zebra: var(--vtb-stripe, color-mix(in srgb, currentColor 3.5%, transparent));
   --vtb-muted: color-mix(in srgb, currentColor 62%, transparent);
@@ -160,7 +161,7 @@ th[aria-sort] { color: var(--vtb-head-fg, var(--vtb-accent-c)); }
   padding: .5em 1.05em;
   border-radius: 999px;
   background: var(--vtb-accent-c);
-  color: #fff !important;
+  color: var(--vtb-on-accent) !important;
   font-weight: 600;
   font-size: .9em;
   line-height: 1.2;
@@ -242,7 +243,7 @@ th[aria-sort] { color: var(--vtb-head-fg, var(--vtb-accent-c)); }
   cursor: pointer;
 }
 .vtb-pages button:hover:not(:disabled) { border-color: var(--vtb-accent-c); color: var(--vtb-accent-c); }
-.vtb-pages button[aria-current="page"] { background: var(--vtb-accent-c); border-color: var(--vtb-accent-c); color: #fff; }
+.vtb-pages button[aria-current="page"] { background: var(--vtb-accent-c); border-color: var(--vtb-accent-c); color: var(--vtb-on-accent); }
 .vtb-pages button:disabled { opacity: .35; cursor: default; }
 .vtb-note { margin: 10px 2px 0; font-size: .85em; color: var(--vtb-muted); text-align: left; }
 .vtb-note p { margin: 0; }
@@ -266,7 +267,7 @@ th[aria-sort] { color: var(--vtb-head-fg, var(--vtb-accent-c)); }
   vertical-align: -5px;
   border-radius: 50%;
   background: var(--vtb-accent-c);
-  color: #fff;
+  color: var(--vtb-on-accent);
   font-size: 15px;
   font-weight: 700;
   line-height: 1;
@@ -311,7 +312,7 @@ th[aria-sort] { color: var(--vtb-head-fg, var(--vtb-accent-c)); }
 .vtb-t-soft .vtb-table th, .vtb-t-soft .vtb-table td { border-bottom-color: color-mix(in srgb, currentColor 8%, transparent); }
 .vtb-t-soft .vtb-table thead th { border-bottom: 0; font-size: 1em; padding-top: calc(var(--vtb-py) + 6px); padding-bottom: calc(var(--vtb-py) + 6px); }
 .vtb-t-soft .vtb-table .vtb-hl { --vtb-cellbg: color-mix(in srgb, var(--vtb-accent-c) 9%, transparent); }
-.vtb-t-soft .vtb-table thead th.vtb-hl { border-radius: calc(var(--vtb-radius, 12px) - 4px) calc(var(--vtb-radius, 12px) - 4px) 0 0; --vtb-cellbg: var(--vtb-accent-c); background-color: var(--vtb-accent-c); color: #fff; }
+.vtb-t-soft .vtb-table thead th.vtb-hl { border-radius: calc(var(--vtb-radius, 12px) - 4px) calc(var(--vtb-radius, 12px) - 4px) 0 0; --vtb-cellbg: var(--vtb-accent-c); background-color: var(--vtb-accent-c); color: var(--vtb-on-accent); }
 .vtb-t-soft .vtb-table tbody tr:last-child > .vtb-hl { border-radius: 0 0 calc(var(--vtb-radius, 12px) - 4px) calc(var(--vtb-radius, 12px) - 4px); }
 .vtb-t-soft .vtb-table tr.vtb-group > th { background: none; padding-top: calc(var(--vtb-py) + 14px); }
 

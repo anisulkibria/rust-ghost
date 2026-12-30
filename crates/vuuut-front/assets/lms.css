@@ -4,6 +4,7 @@
  * properties below, or take over a screen with its own lms/*.hbs. */
 .vl {
   --vl-accent: var(--ghost-accent-color, #4f46e5);
+  --vl-on-accent: oklch(from var(--vl-accent) clamp(0, (.68 - l) * 1000, 1) 0 0);
   --vl-ink: currentColor;
   --vl-soft: color-mix(in srgb, currentColor 62%, transparent);
   --vl-line: color-mix(in srgb, currentColor 13%, transparent);
@@ -37,7 +38,7 @@
 
 /* buttons */
 .vl-btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px; padding: 0 22px; border-radius: 999px; border: 0;
-  background: var(--vl-accent); color: #fff !important; font: inherit; font-weight: 650; font-size: 15px; text-decoration: none !important; cursor: pointer;
+  background: var(--vl-accent); color: var(--vl-on-accent) !important; font: inherit; font-weight: 650; font-size: 15px; text-decoration: none !important; cursor: pointer;
   transition: transform .15s, box-shadow .15s, filter .15s; }
 .vl-btn:hover { filter: brightness(1.06); transform: translateY(-1px); box-shadow: 0 8px 20px -8px color-mix(in srgb, var(--vl-accent) 70%, transparent); }
 .vl-btn-lg { min-height: 52px; padding: 0 28px; font-size: 16px; width: 100%; }
@@ -54,7 +55,7 @@
 .vl-search { display: flex; gap: 8px; flex-wrap: wrap; margin: 28px 0 0; padding: 8px; border-radius: 20px; background: var(--vl-tint); border: 1px solid var(--vl-line); }
 .vl-search input, .vl-search select { height: 48px; border-radius: 14px; border: 0; background: Canvas; color: CanvasText; padding: 0 16px; font: inherit; font-size: 15px; }
 .vl-search input { flex: 1 1 260px; }
-.vl-search button { height: 48px; padding: 0 24px; border-radius: 14px; border: 0; background: var(--vl-accent); color: #fff; font: inherit; font-weight: 650; cursor: pointer; }
+.vl-search button { height: 48px; padding: 0 24px; border-radius: 14px; border: 0; background: var(--vl-accent); color: var(--vl-on-accent); font: inherit; font-weight: 650; cursor: pointer; }
 .vl-chips { display: flex; gap: 8px; flex-wrap: wrap; margin: 24px 0 8px; }
 .vl-chip { padding: 7px 14px; border-radius: 999px; border: 1px solid var(--vl-line); text-decoration: none; font-size: 14px; font-weight: 550; }
 .vl-chip span { opacity: .55; margin-left: 2px; }
@@ -205,14 +206,14 @@
 /* quizzes and assignments */
 .vl-quiz { display: grid; gap: 16px; margin-top: 24px; }
 .vl-quiz-bar { display: flex; justify-content: space-between; align-items: center; padding: 12px 16px; border-radius: 14px; background: var(--vl-tint); font-size: 14px; font-weight: 600; position: sticky; top: 8px; z-index: 2; backdrop-filter: blur(8px); }
-.vl-timer { font-variant-numeric: tabular-nums; padding: 4px 12px; border-radius: 999px; background: var(--vl-accent); color: #fff; }
+.vl-timer { font-variant-numeric: tabular-nums; padding: 4px 12px; border-radius: 999px; background: var(--vl-accent); color: var(--vl-on-accent); }
 .vl-timer.low { background: var(--vl-bad); animation: vl-pulse 1s infinite; }
 @keyframes vl-pulse { 50% { opacity: .6; } }
 .vl-q { border: 1px solid var(--vl-line); border-radius: 18px; padding: 18px 20px 20px; margin: 0; transition: border-color .2s; }
 .vl-q.answered { border-color: color-mix(in srgb, var(--vl-accent) 50%, transparent); }
 .vl-q legend { display: flex; gap: 12px; align-items: baseline; font-weight: 650; font-size: 17px; padding: 0; float: left; width: 100%; margin-bottom: 14px; }
 .vl-q legend small { font-weight: 500; font-size: 13px; color: var(--vl-soft); margin-left: auto; }
-.vl-q-n { display: inline-grid; place-items: center; width: 28px; height: 28px; flex: none; border-radius: 50%; background: var(--vl-accent); color: #fff; font-size: 13px; }
+.vl-q-n { display: inline-grid; place-items: center; width: 28px; height: 28px; flex: none; border-radius: 50%; background: var(--vl-accent); color: var(--vl-on-accent); font-size: 13px; }
 .vl-opts { clear: both; display: grid; gap: 8px; }
 .vl-opt { display: flex; gap: 12px; align-items: center; padding: 12px 14px; border-radius: 12px; border: 1px solid var(--vl-line); cursor: pointer; transition: background .15s, border-color .15s; }
 .vl-opt:hover { background: var(--vl-tint); }

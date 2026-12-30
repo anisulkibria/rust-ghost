@@ -555,9 +555,9 @@ const BUILTIN_PARTIALS: &[(&str, &str)] = &[
             {{/is}}
         {{/has}}
         {{#if @member}}
-            <a class="gh-btn" data-portal="account/plans" href="#/portal/account/plans" style="color:{{@site.accent_color}}">{{t "Upgrade your account"}}</a>
+            <a class="gh-btn" data-portal="account/plans" href="#/portal/account/plans">{{t "Upgrade your account"}}</a>
         {{else}}
-            <a class="gh-btn" data-portal="signup" href="#/portal/signup" style="color:{{@site.accent_color}}">{{t "Subscribe now"}}</a>
+            <a class="gh-btn" data-portal="signup" href="#/portal/signup">{{t "Subscribe now"}}</a>
             <p><small>{{t "Already have an account?"}} <a data-portal="signin" href="#/portal/signin">{{t "Sign in"}}</a></small></p>
         {{/if}}
     </div>

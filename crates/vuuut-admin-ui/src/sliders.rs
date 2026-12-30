@@ -292,10 +292,12 @@ async fn preview_doc(state: &AppState, name: &str, data: &Slider) -> String {
     } else {
         html
     };
+    let accent = state.settings.get_str("accent_color").unwrap_or_else(|| "#1f4e79".into());
     format!(
         r#"<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Preview</title>
-<style>html{{background:#eef0f3}}body{{margin:0;padding:40px 28px 56px;font:16px/1.6 ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:#111827}}body.dark{{background:#0f1115;color:#e5e7eb}}main{{max-width:760px;margin:0 auto}}.vsl{{margin-top:0!important}}.pv-empty{{text-align:center;color:#6b7280;padding:80px 0}}</style>
+<style>:root{{--ghost-accent-color:{accent}}}html{{background:#eef0f3}}body{{margin:0;padding:40px 28px 56px;font:16px/1.6 ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:#111827}}body.dark{{background:#0f1115;color:#e5e7eb}}main{{max-width:760px;margin:0 auto}}.vsl{{margin-top:0!important}}.pv-empty{{text-align:center;color:#6b7280;padding:80px 0}}</style>
 {assets}</head><body><main>{body}</main></body></html>"#,
+        accent = esc(&accent),
         assets = vuuut_front::sliders::asset_tags(),
     )
 }
@@ -323,6 +325,9 @@ pub(crate) async fn slider_edit_page(
     // Unsplash, when the site has it switched on, beside Upload and the
     // media library in every photo field.
     meta["unsplash"] = crate::editor::unsplash_headers(&state);
+    if let Some(accent) = state.settings.get_str("accent_color") {
+        meta["accent"] = serde_json::Value::String(accent);
+    }
     let preview = preview_doc(&state, &row.name, &row.data).await;
     // The tags a "Latest posts" slider can narrow to.
     let tags: Vec<serde_json::Value> = vuuut_db::repos::tags::all_public(&state.db)

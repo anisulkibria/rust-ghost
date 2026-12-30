@@ -4,6 +4,7 @@
  * light or dark. */
 .vj {
   --vj-accent: var(--ghost-accent-color, #2457d6);
+  --vj-on-accent: oklch(from var(--vj-accent) clamp(0, (.68 - l) * 1000, 1) 0 0);
   --vj-accent-soft: color-mix(in srgb, var(--vj-accent) 10%, transparent);
   --vj-line: color-mix(in srgb, currentColor 11%, transparent);
   --vj-line-strong: color-mix(in srgb, currentColor 20%, transparent);
@@ -33,7 +34,7 @@
 .vj-narrow { max-width: 720px; margin: 0 auto; }
 
 /* buttons, chips, cards */
-.vj-btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 42px; padding: 0 18px; border-radius: 10px; border: 0; background: var(--vj-accent); color: #fff !important; font-weight: 650; font-size: 15px; cursor: pointer; white-space: nowrap; transition: filter .15s, transform .15s; }
+.vj-btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 42px; padding: 0 18px; border-radius: 10px; border: 0; background: var(--vj-accent); color: var(--vj-on-accent) !important; font-weight: 650; font-size: 15px; cursor: pointer; white-space: nowrap; transition: filter .15s, transform .15s; }
 .vj-btn:hover { filter: brightness(1.08); }
 .vj-btn:active { transform: translateY(1px); }
 .vj-btn-sm { min-height: 34px; padding: 0 14px; font-size: 14px; }
@@ -52,7 +53,7 @@
 /* nav */
 .vj-nav { display: flex; align-items: center; gap: 12px 18px; flex-wrap: wrap; padding: 4px 0 14px; margin-bottom: 22px; border-bottom: 1px solid var(--vj-line); }
 .vj-brand { display: inline-flex; align-items: center; gap: 8px; font-weight: 800; font-size: 18px; letter-spacing: -.01em; }
-.vj-brand-ic { display: inline-grid; place-items: center; width: 28px; height: 28px; border-radius: 8px; background: var(--vj-accent); color: #fff; font-size: 13px; }
+.vj-brand-ic { display: inline-grid; place-items: center; width: 28px; height: 28px; border-radius: 8px; background: var(--vj-accent); color: var(--vj-on-accent); font-size: 13px; }
 .vj-nav-links { display: flex; gap: 2px; flex-wrap: wrap; flex: 1; }
 .vj-nav-item { padding: 7px 12px; border-radius: 9px; font-weight: 600; font-size: 14.5px; color: var(--vj-soft) !important; }
 .vj-nav-item:hover { background: var(--vj-tint); color: inherit !important; }
@@ -106,7 +107,7 @@ textarea.vj-input { resize: vertical; line-height: 1.5; }
 .vj-tag-remote { background: color-mix(in srgb, #1d8a52 13%, transparent); box-shadow: none; }
 .vj-tag-hybrid { background: color-mix(in srgb, #b7791f 14%, transparent); box-shadow: none; }
 .vj-badge { display: inline-flex; padding: 1px 8px; border-radius: 6px; font-size: 11.5px; font-weight: 750; letter-spacing: .02em; text-transform: uppercase; }
-.vj-badge-feat { background: var(--vj-accent); color: #fff; }
+.vj-badge-feat { background: var(--vj-accent); color: var(--vj-on-accent); }
 .vj-badge-new { background: color-mix(in srgb, #1d8a52 16%, transparent); color: color-mix(in srgb, #1d8a52 85%, currentColor); }
 .vj-badge-filled { background: var(--vj-line-strong); }
 

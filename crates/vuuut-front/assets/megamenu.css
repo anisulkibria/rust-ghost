@@ -12,7 +12,7 @@ nav.vmm.vmm{
   --vmm-bg: #fff;
   --vmm-fg: #15171a;
   --vmm-accent: var(--ghost-accent-color, #15171a);
-  --vmm-on-accent: #fff;
+  --vmm-on-accent: oklch(from var(--vmm-accent) clamp(0, (.68 - l) * 1000, 1) 0 0);
   --vmm-muted: color-mix(in srgb, var(--vmm-fg) 62%, transparent);
   --vmm-line: color-mix(in srgb, var(--vmm-fg) 11%, transparent);
   --vmm-soft: color-mix(in srgb, var(--vmm-fg) 5%, transparent);

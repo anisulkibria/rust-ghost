@@ -35,7 +35,7 @@
 .kg-form-card .vf-actions { display: flex; align-items: center; gap: 1em; flex-wrap: wrap; }
 .kg-form-card .vf-submit {
   appearance: none; -webkit-appearance: none; margin: 0; padding: .75em 1.5em;
-  font: inherit; font-size: 1em; font-weight: 600; line-height: 1.2; color: #fff;
+  font: inherit; font-size: 1em; font-weight: 600; line-height: 1.2; color: oklch(from var(--ghost-accent-color, #1f4e79) clamp(0, (.68 - l) * 1000, 1) 0 0);
   background: var(--ghost-accent-color, #1f4e79); border: 0; border-radius: 8px; cursor: pointer;
   transition: opacity .15s ease, transform .15s ease;
 }
@@ -47,7 +47,7 @@
 .kg-form-card .vf-status.is-ok { background: color-mix(in srgb, #12b76a 14%, transparent); color: inherit; border: 1px solid color-mix(in srgb, #12b76a 45%, transparent); }
 .kg-form-card .vf-status.is-error { background: color-mix(in srgb, #d92d20 10%, transparent); border: 1px solid color-mix(in srgb, #d92d20 40%, transparent); }
 .kg-form-card .vf-link { display: inline-block; margin-top: .6em; padding: .55em 1.1em; border-radius: 8px; font-weight: 600;
-  color: #fff; background: var(--ghost-accent-color, #1f4e79); text-decoration: none; }
+  color: oklch(from var(--ghost-accent-color, #1f4e79) clamp(0, (.68 - l) * 1000, 1) 0 0); background: var(--ghost-accent-color, #1f4e79); text-decoration: none; }
 .kg-form-card .vf-link:hover { opacity: .9; }
 .kg-form-card .vf-closed { margin: 0; padding: 1em 1.1em; border-radius: 8px; font-size: .95em; border: 1px dashed color-mix(in srgb, currentColor 30%, transparent); opacity: .8; }
 /* The decoy field. Also hidden inline, so it stays hidden if this file fails to load. */

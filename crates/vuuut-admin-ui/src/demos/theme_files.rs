@@ -22,6 +22,12 @@
 //! `events`, `jobs`, `properties`, `forums`, `community`), and
 //! `theme_settings` fills the theme's custom settings where they are empty.
 //!
+//! `accent_color` (`"#c2540a"`) is the colour the theme was designed with. The
+//! demo makes it the site's accent colour (Settings → General), the one place
+//! every theme and app takes its colour from; removing the demo puts back the
+//! one the site had. A slider the demo draws in the same colour follows the
+//! site's accent.
+//!
 //! `builder_home` names a layout in the theme's `builder/` folder
 //! (`"nudge-homepage.json"`). The demo makes a published page called "Home"
 //! with it, and that page is the homepage while the theme is active, in
@@ -162,6 +168,8 @@ pub(crate) struct ThemeDemo {
     /// when installing rather than dropped without a word.
     pub unknown_tools: Vec<String>,
     pub theme_settings: Map<String, Value>,
+    /// The site's accent colour with this demo; empty when it brings none.
+    pub accent_color: String,
     /// The layout in the theme's `builder/` folder that becomes the page
     /// "Home"; empty when the demo keeps the theme's own homepage.
     pub builder_home: String,
@@ -298,6 +306,10 @@ fn read(themes_dir: &Path, theme: &str) -> Option<ThemeDemo> {
                             demo.theme_settings.entry(k.clone()).or_insert_with(|| v.clone());
                         }
                     }
+                    if demo.accent_color.is_empty() {
+                        let own = meta.get("accent_color").and_then(Value::as_str).unwrap_or_default();
+                        demo.accent_color = vuuut_core::sliders::colour(own, "");
+                    }
                     if let Some(file) = meta.get("builder_home").and_then(Value::as_str) {
                         let there = crate::builder::theme_layout_path(themes_dir, theme, file);
                         if demo.builder_home.is_empty() && there.is_some_and(|p| p.is_file()) {
@@ -342,7 +354,21 @@ fn read(themes_dir: &Path, theme: &str) -> Option<ThemeDemo> {
     if demo.files.is_empty() && demo.tools.is_empty() {
         return None;
     }
+    follow_accent(&mut demo);
     Some(demo)
+}
+
+/// A slider drawn in the demo's accent colour follows the site's from then on.
+fn follow_accent(demo: &mut ThemeDemo) {
+    let Some(Value::Array(sliders)) = demo.fixtures.get_mut("sliders") else { return };
+    for slider in sliders {
+        for key in ["accent", "panel_color"] {
+            let colour = slider.pointer_mut(&format!("/data/style/{key}"));
+            if let Some(c) = colour.filter(|c| c.as_str().is_some_and(|c| c.eq_ignore_ascii_case(&demo.accent_color))) {
+                *c = vuuut_core::sliders::SITE.into();
+            }
+        }
+    }
 }
 
 /// One entry of the manifest's `docs`. `None` when it names no folder here,
@@ -457,8 +483,9 @@ pub(super) async fn install(
     // The fields first, so the posts' values have definitions to be read by.
     // Field groups, and below the collections, sliders, mega menus, maps,
     // calendars and reviews, live in tool tables: every new row is recorded
-    // so removing the demo removes them. (The theme's custom settings and
-    // menus are recorded by `generate`, which compares every setting.)
+    // so removing the demo removes them. (The theme's custom settings, the
+    // accent colour and menus are recorded by `generate`, which compares
+    // every setting.)
     if demo.field_groups > 0 {
         let before = repo::tool_rows_before(db).await?;
         crate::fields::add_theme_groups(db, &demo.themes_dir, &demo.theme).await?;
@@ -481,6 +508,9 @@ pub(super) async fn install(
         }
     }
     fill_theme_settings(db, settings, &demo.theme, &demo.theme_settings).await?;
+    if !demo.accent_color.is_empty() {
+        settings.set(db, "accent_color", &serde_json::json!(demo.accent_color)).await?;
+    }
     if builder_home(db, settings, batch, user_id, demo).await? {
         *made.entry(Kind::Pages).or_default() += 1;
     }
@@ -1328,6 +1358,7 @@ mod tests {
         assert_eq!(wayletter.title, "Newsletter");
         assert!(wayletter.tools.is_empty());
         assert!(wayletter.posts > 0);
+        assert_eq!(wayletter.accent_color, "#ff5a30");
         assert!(find(&bundled(), "../wayletter").is_none());
         assert!(find(&bundled(), "no-such-theme").is_none());
         // Every bundled demo names only tools this build can load.
@@ -1343,7 +1374,7 @@ mod tests {
         std::fs::create_dir_all(&demo_dir).unwrap();
         std::fs::write(
             demo_dir.join("studio-demo.json"),
-            r#"{"vuuut":{"title":"Wellness studio","tools":["booking"],"theme_settings":{"visit_phone":"+44 117 496 0123"}},"db":[{"data":{"posts":[],"tags":[]}}]}"#,
+            r##"{"vuuut":{"title":"Wellness studio","accent_color":"#3A5CCC","tools":["booking"],"theme_settings":{"visit_phone":"+44 117 496 0123"},"sliders":[{"name":"Hero","data":{"style":{"accent":"#3a5ccc","panel_color":"#0b0f19"}}}]},"db":[{"data":{"posts":[],"tags":[]}}]}"##,
         )
         .unwrap();
         std::fs::write(
@@ -1356,6 +1387,9 @@ mod tests {
         assert_eq!(demo.title, "Wellness studio");
         assert_eq!(demo.tools, vec!["booking"]);
         assert_eq!(demo.theme_settings["visit_phone"], "+44 117 496 0123");
+        assert_eq!(demo.accent_color, "#3a5ccc");
+        let style = &demo.fixtures["sliders"][0]["data"]["style"];
+        assert_eq!((&style["accent"], &style["panel_color"]), (&"site".into(), &"#0b0f19".into()));
         assert!(demo.products > 0, "the product CSV is counted");
         assert!(demo.files.iter().any(|f| f.extension().is_some_and(|x| x == "csv")));
     }

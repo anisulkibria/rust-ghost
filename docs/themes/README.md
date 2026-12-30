@@ -19,6 +19,40 @@ structured data, Portal, search, code injection, and the scripts of every
 tool switched on for the site (forms, popups, cookie banner, live chat,
 sliders and so on).
 
+## Accent color and fonts
+
+Both are set once for the whole site, under Settings → General.
+`{{vuuut_head}}` writes them as CSS variables, and a theme uses the
+variables with its own look as the fallback:
+
+```css
+:root {
+  --acc: var(--ghost-accent-color, #5b3cff);           /* fills, borders */
+  --acc-text: oklch(from var(--acc) min(l, .53) c h);  /* words on a light page */
+  --acc-lit: oklch(from var(--acc) max(l, .76) c h);   /* words on a dark area */
+  --acc-on: oklch(from var(--acc) clamp(0, (.68 - l) * 1000, 1) 0 0); /* words on a fill */
+  --text: var(--gh-font-body, "Inter"), sans-serif;
+  --head: var(--gh-font-heading, "Fraunces"), serif;
+}
+```
+
+The site always has an accent color, so the fallback in the CSS is seen only
+outside Vuuut. To show the theme in the color it was designed with, name it
+in the demo file (`demo/<theme>-demo.json`):
+
+```json
+"vuuut": { "title": "…", "accent_color": "#5b3cff" }
+```
+
+Installing the demo makes it the site's accent color, and removing the demo
+puts back the one the site had. Sliders in the demo drawn in that color
+follow the site's from then on.
+
+The apps (shop, events, forums…) use the accent for their buttons too, with
+black or white words, whichever can be read. A theme that gives those buttons
+a background of its own also sets the words, for example
+`--vs-on-accent: #fff` for the shop.
+
 ## Helpers Vuuut adds
 
 Each one writes a placeholder that the site fills in when the page is

@@ -717,6 +717,7 @@
  "vuuut": {
   "theme": "wayletter",
   "title": "Newsletter",
+  "accent_color": "#ff5a30",
   "description": "A newsletter archive with topic tags and an author page.",
   "tools": [],
   "theme_settings": {}

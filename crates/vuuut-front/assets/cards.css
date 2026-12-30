@@ -514,7 +514,7 @@
 
 .kg-button-card a.kg-btn-accent {
     background-color: var(--ghost-accent-color);
-    color: #fff;
+    color: oklch(from var(--ghost-accent-color, #15171a) clamp(0, (.68 - l) * 1000, 1) 0 0);
 }
 
 /* callout.css */
@@ -564,11 +564,11 @@
 
 .kg-callout-card-accent {
     background: var(--ghost-accent-color);
-    color: #fff;
+    color: oklch(from var(--ghost-accent-color, #15171a) clamp(0, (.68 - l) * 1000, 1) 0 0);
 }
 
 .kg-callout-card.kg-callout-card-accent a {
-    color: #fff;
+    color: inherit;
     text-decoration: underline;
 }
 
@@ -1449,7 +1449,7 @@ a.kg-cta-button {
 
 .kg-header-card.kg-style-light a.kg-header-card-button {
     background: var(--ghost-accent-color);
-    color: #fff;
+    color: oklch(from var(--ghost-accent-color, #15171a) clamp(0, (.68 - l) * 1000, 1) 0 0);
 }
 
 .kg-header-card.kg-style-accent a.kg-header-card-button {
@@ -1975,7 +1975,7 @@ a.kg-cta-button {
 
 .kg-product-card a.kg-product-card-btn-accent {
     background-color: var(--ghost-accent-color);
-    color: #fff;
+    color: oklch(from var(--ghost-accent-color, #15171a) clamp(0, (.68 - l) * 1000, 1) 0 0);
 }
 
 /* signup.css */

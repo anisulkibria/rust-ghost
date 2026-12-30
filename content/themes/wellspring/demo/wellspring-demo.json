@@ -1575,6 +1575,7 @@
  "vuuut": {
   "theme": "wellspring",
   "title": "Independent magazine",
+  "accent_color": "#15171a",
   "description": "A magazine with 38 stories in nine sections by five writers.",
   "tools": [],
   "theme_settings": {}

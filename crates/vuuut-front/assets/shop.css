@@ -4,7 +4,7 @@
  * colour it adds is the site's accent. The store breaks out of the theme's
  * reading column to a shop width, centred on the page.
  */
-.vs { --vs-accent: var(--ghost-accent-color, #1f4e79); --vs-line: color-mix(in srgb, currentColor 22%, transparent);
+.vs { --vs-accent: var(--ghost-accent-color, #1f4e79); --vs-on-accent: oklch(from var(--vs-accent) clamp(0, (.68 - l) * 1000, 1) 0 0); --vs-line: color-mix(in srgb, currentColor 22%, transparent);
   --vs-muted: color-mix(in srgb, currentColor 76%, transparent);
   --vs-surface: color-mix(in srgb, currentColor 5%, transparent); --vs-radius: 18px;
   position: relative; width: min(1200px, calc(100vw - 32px)); left: 50%; transform: translateX(-50%);
@@ -30,7 +30,7 @@
   color: inherit; font: inherit; font-size: 14px; }
 .vs-cart-link { display: inline-flex; align-items: center; gap: 6px; }
 .vs .vs-badge { display: inline-grid; place-items: center; min-width: 20px; height: 20px; padding: 0 6px; border-radius: 999px; background: var(--vs-accent);
-  color: #fff; font-size: 12px; font-weight: 700; }
+  color: var(--vs-on-accent); font-size: 12px; font-weight: 700; }
 @media (max-width: 640px) { .vs .vs-bar { flex-wrap: wrap; border-radius: 20px; } .vs-find { order: 9; flex-basis: 100%; } }
 
 /* headings */
@@ -44,7 +44,7 @@
 .vs .vs-chip { display: inline-flex; align-items: center; height: 34px; padding: 0 14px; border-radius: 999px; border: 1px solid var(--vs-line);
   font-size: 14px; text-decoration: none !important; }
 .vs .vs-chip:hover { border-color: var(--vs-accent); }
-.vs .vs-chip.on { background: var(--vs-accent); border-color: var(--vs-accent); color: #fff; }
+.vs .vs-chip.on { background: var(--vs-accent); border-color: var(--vs-accent); color: var(--vs-on-accent); }
 .vs-tools { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; margin: 0 0 16px; font-size: 14px; color: var(--vs-muted); }
 .vs-tools select { height: 34px; border: 1px solid var(--vs-line); border-radius: 10px; background: transparent; color: inherit; font: inherit; padding: 0 8px; margin-left: 6px; }
 
@@ -74,7 +74,7 @@
 .vs-price { font-weight: 600; font-variant-numeric: tabular-nums; }
 .vs-price-lg { font-size: 24px; }
 .vs-was { color: var(--vs-muted); font-size: .92em; }
-.vs .vs-tag { position: absolute; top: 10px; left: 10px; padding: 3px 10px; border-radius: 999px; background: var(--vs-accent); color: #fff; font-size: 12px; font-weight: 700; }
+.vs .vs-tag { position: absolute; top: 10px; left: 10px; padding: 3px 10px; border-radius: 999px; background: var(--vs-accent); color: var(--vs-on-accent); font-size: 12px; font-weight: 700; }
 .vs .vs-price-row .vs-tag { position: static; vertical-align: middle; }
 .vs-tag-out { background: #333; }
 .vs-noimg { display: block; width: 100%; height: 100%; min-height: 60px; background: linear-gradient(135deg, var(--vs-surface), color-mix(in srgb, var(--vs-accent) 12%, transparent)); }
@@ -127,7 +127,7 @@
 .vs-buy-row { display: flex; gap: 10px; align-items: flex-end; }
 .vs-qty { display: grid; gap: 4px; font-size: 13px; width: 110px; flex: none; }
 .vs-btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; height: 46px; padding: 0 22px; border: 0; border-radius: 999px;
-  background: var(--vs-accent); color: #fff !important; font: inherit; font-size: 15px; font-weight: 600; cursor: pointer; text-decoration: none !important; }
+  background: var(--vs-accent); color: var(--vs-on-accent) !important; font: inherit; font-size: 15px; font-weight: 600; cursor: pointer; text-decoration: none !important; }
 .vs-btn:hover { filter: brightness(1.06); }
 .vs-btn[disabled] { background: #9a9a9a; cursor: not-allowed; filter: none; }
 .vs-btn-big { height: 52px; flex: 1; font-size: 16px; }
@@ -201,7 +201,7 @@
 .vs-progress li::after { content: ""; position: absolute; top: 11px; left: 24px; right: 0; height: 2px; background: var(--vs-line); }
 .vs-progress li:last-child::after { display: none; }
 .vs-progress li.on { color: inherit; }
-.vs-progress li.on::before { background: var(--vs-accent); color: #fff; content: "✓"; }
+.vs-progress li.on::before { background: var(--vs-accent); color: var(--vs-on-accent); content: "✓"; }
 .vs-progress li.on::after { background: var(--vs-accent); }
 .vs-addr { font-size: 14px; }
 .vs-orders { display: grid; border-top: 1px solid var(--vs-line); }

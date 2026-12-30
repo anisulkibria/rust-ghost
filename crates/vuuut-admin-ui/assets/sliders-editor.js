@@ -227,6 +227,18 @@
   function colour(path, label, when) {
     return row(label, colourEl(get(path), function (v) { set(path, v); }), null, when);
   }
+  /* A colour that can also be the site's accent, from Settings → General. */
+  function siteColourEl(value, onchange) {
+    var wrap = h('div', {class: 'sle-site-colour'});
+    function draw(v) {
+      var on = v === 'site';
+      wrap.textContent = '';
+      wrap.appendChild(selectEl(on ? 'site' : 'own', [['site', 'The site’s accent colour'], ['own', 'A colour of its own']], function (k) { v = k === 'site' ? 'site' : (meta.accent || '#1f4e79'); onchange(v); draw(v); }));
+      if (!on) { wrap.appendChild(colourEl(v, onchange)); }
+    }
+    draw(value);
+    return wrap;
+  }
   function grid9(value, onchange, inherit) {
     var g = h('div', {class: 'sle-grid9', role: 'radiogroup'});
     (meta.positions || []).forEach(function (p) {
@@ -544,14 +556,14 @@
       select('style.card', 'Each slide is', meta.cards, null, cards, true),
       section('Words'),
       select('style.tone', 'Text colour', meta.tones),
-      colour('style.accent', 'Accent — buttons, eyebrows, highlighted words'),
+      row('Accent — buttons, eyebrows, highlighted words', siteColourEl(get('style.accent'), function (v) { set('style.accent', v); })),
       select('style.font', 'Font', meta.fonts),
       select('style.size', 'Headline size', meta.sizes),
       row('Where the words sit', grid9(doc.style.position, function (v) { set('style.position', v); }, false), null, overlayish),
       select('style.align', 'Text alignment', meta.aligns),
       range('style.content_width', 'Widest the words get', 240, 1400, 10, 'px', function () { return overlayish() && !round(); }),
       row('Behind the words', selectEl(doc.style.panel || 'none', meta.panels, function (v) { set('style.panel', v, true); }), 'The dial’s needle climbs as a slide arrives, and its inner line shows how long the slide stays.', oneAtATime),
-      row('Its colour', colourEl(doc.style.panel_color || '#0b0f19', function (v) { set('style.panel_color', v); }), null, function () { return oneAtATime() && (doc.style.panel || 'none') !== 'none'; }),
+      row('Its colour', siteColourEl(doc.style.panel_color || '#0b0f19', function (v) { set('style.panel_color', v); }), null, function () { return oneAtATime() && (doc.style.panel || 'none') !== 'none'; }),
       range('style.panel_size', 'Its size', 280, 760, 10, 'px', round),
       section('Over photos'),
       range('style.overlay', 'Shade', 0, 90, 1, '%', overlayish),

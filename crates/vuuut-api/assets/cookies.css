@@ -11,7 +11,7 @@
  */
 .vc-banner, .vc-scrim, .vc-reopen, .vc-embed, .vc-declaration {
   --vc-accent: var(--ghost-accent-color, #1f4e79);
-  --vc-on-accent: #fff;
+  --vc-on-accent: oklch(from var(--vc-accent) clamp(0, (.68 - l) * 1000, 1) 0 0);
   --vc-surface: rgba(255, 251, 252, .84);
   --vc-surface-solid: #FFFBFC;
   --vc-on-surface: #201A1C;

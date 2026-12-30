@@ -1,7 +1,7 @@
 /* Tools → Calendars on the site. Inherits the theme's type and colours;
    tune with the custom properties (`.vcl.vcl { --vcl-accent: … }`). */
 .vcl {
-  --vcl-accent: var(--ghost-accent-color, #3e63dd);
+  --vcl-accent: var(--ghost-accent-color, #3e63dd); --vcl-on-accent: oklch(from var(--vcl-accent) clamp(0, (.68 - l) * 1000, 1) 0 0);
   --vcl-line: color-mix(in srgb, currentColor 12%, transparent);
   --vcl-soft: color-mix(in srgb, currentColor 4%, transparent);
   --vcl-muted: color-mix(in srgb, currentColor 60%, transparent);
@@ -32,7 +32,7 @@
 .vcl-tools { display: flex; align-items: center; gap: 10px; }
 .vcl-tabs { display: inline-flex; padding: 3px; border: 1px solid var(--vcl-line); border-radius: 999px; }
 .vcl-tab { padding: 6px 14px; border-radius: 999px; font-size: .85em; font-weight: 600; color: inherit; text-decoration: none; }
-.vcl-tab.on { background: var(--vcl-accent); color: #fff; }
+.vcl-tab.on { background: var(--vcl-accent); color: var(--vcl-on-accent); }
 .vcl-sub { position: relative; }
 .vcl-sub > summary {
   list-style: none; cursor: pointer; padding: 8px 14px; border: 1px solid var(--vcl-line); border-radius: 999px; font-size: .85em; font-weight: 600;
@@ -55,7 +55,7 @@
 .vcl-day.is-out { background: var(--vcl-soft); }
 .vcl-day.is-out .vcl-n { opacity: .45; }
 .vcl-n { align-self: flex-end; display: inline-grid; place-items: center; min-width: 26px; height: 26px; border-radius: 999px; font-size: .82em; font-weight: 600; font-variant-numeric: tabular-nums; }
-.vcl-day.is-today .vcl-n { background: var(--vcl-accent); color: #fff; }
+.vcl-day.is-today .vcl-n { background: var(--vcl-accent); color: var(--vcl-on-accent); }
 .vcl-chip {
   display: flex; align-items: center; gap: 5px; padding: 3px 6px; border-radius: 6px; min-width: 0;
   font-size: .74em; line-height: 1.3; color: inherit; text-decoration: none;

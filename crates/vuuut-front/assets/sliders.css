@@ -91,9 +91,13 @@
 .vsl-t-dark .vsl-slide .vsl-text,.vsl-body.vsl-t-dark .vsl-text{color:rgba(17,24,39,.75)}
 .vsl-t-light .vsl-slide.vsl-has-media .vsl-heading{text-shadow:0 2px 24px rgba(0,0,0,.25)}
 
-.vsl .vsl-eyebrow{margin:0;font-size:clamp(.72rem,2.2cqi,.86rem);font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:var(--vsl-accent)}
+/* The site's accent as words and thin marks: light over photos, dark on light
+   ground, whatever colour the site has. A colour of the slider's own is used as it is. */
+.vsl-site.vsl-t-light,.vsl-site .vsl-body.vsl-t-light{--vsl-accent-t:oklch(from var(--vsl-accent) max(l,.78) c h)}
+.vsl-site.vsl-t-dark,.vsl-site .vsl-body.vsl-t-dark{--vsl-accent-t:oklch(from var(--vsl-accent) min(l,.5) c h)}
+.vsl .vsl-eyebrow{margin:0;font-size:clamp(.72rem,2.2cqi,.86rem);font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:var(--vsl-accent-t,var(--vsl-accent))}
 .vsl .vsl-heading{margin:0;font-family:var(--vsl-hf,inherit);font-weight:750;line-height:1.04;letter-spacing:-.025em;color:inherit;text-wrap:balance}
-.vsl .vsl-heading em{font-style:normal;color:var(--vsl-accent)}
+.vsl .vsl-heading em{font-style:normal;color:var(--vsl-accent-t,var(--vsl-accent))}
 .vsl-f-serif .vsl-heading{font-weight:600;letter-spacing:-.015em}
 .vsl-f-serif .vsl-heading em{font-style:italic}
 .vsl-f-display .vsl-heading{font-weight:900;letter-spacing:-.045em;text-transform:uppercase;line-height:.95}
@@ -159,6 +163,7 @@
 .vsl-dial-marks{stroke-width:20;stroke-dasharray:1.6 28.4}
 .vsl-dial-clock{stroke-width:3;stroke-dasharray:0 400}
 .vsl-dial-needle{fill:var(--vsl-accent);transform:rotate(118deg);transform-origin:200px 200px}
+.vsl-site .vsl-dial-needle{fill:var(--vsl-on-pc)}
 .vsl.is-ready .vsl-slide.is-active .vsl-dial-needle{animation:vsl-needle 1.7s cubic-bezier(.2,.7,.2,1) backwards}
 .vsl.is-timing .vsl-slide.is-active .vsl-dial-clock{animation:vsl-clock var(--vsl-delay) linear forwards}
 @keyframes vsl-needle{from{transform:rotate(-135deg)}70%{transform:rotate(128deg)}}
@@ -241,7 +246,7 @@
 .vsl-c-quote .vsl-l:has(.vsl-btns){grid-column:1/-1;grid-row:4;margin-top:14px}
 .vsl-c-quote .vsl-slide:not(.vsl-has-media) .vsl-l:is(:has(.vsl-heading),:has(.vsl-eyebrow)){grid-column:1/-1}
 .vsl-c-quote .vsl .vsl-text,.vsl-c-quote .vsl-text{font-size:clamp(1.02rem,4.6cqi,1.4rem);line-height:1.5;font-weight:500;max-width:none}
-.vsl-c-quote .vsl-l:has(.vsl-text)::before{content:"\201C";display:block;height:.55em;margin-bottom:.15em;font:700 4.2rem/1 Georgia,serif;color:var(--vsl-accent)}
+.vsl-c-quote .vsl-l:has(.vsl-text)::before{content:"\201C";display:block;height:.55em;margin-bottom:.15em;font:700 4.2rem/1 Georgia,serif;color:var(--vsl-accent-t,var(--vsl-accent))}
 .vsl-c-quote .vsl-heading{font-size:1rem!important;letter-spacing:0!important;font-weight:700;text-transform:none}
 .vsl-c-quote .vsl-eyebrow{font-size:.84rem!important;letter-spacing:0!important;text-transform:none!important;font-weight:500!important;opacity:.7;color:inherit!important}
 .vsl-c-quote.vsl-t-dark .vsl-slide .vsl-text{color:#111827}
@@ -315,14 +320,14 @@
 .vsl-k-slider.vsl-t-dark .vsl-dots:not(.vsl-thumbs){color:#111827}
 .vsl-dot{display:block;width:9px;height:9px;margin:0;padding:0;border:0;border-radius:99px;background:currentColor;opacity:.35;cursor:pointer;transition:width .35s ease,opacity .25s ease,background .25s ease}
 .vsl-dot:hover{opacity:.7}
-.vsl-dot.is-on{opacity:1;width:28px;background:var(--vsl-accent)}
+.vsl-dot.is-on{opacity:1;width:28px;background:var(--vsl-accent-t,var(--vsl-accent))}
 .vsl-dot:focus-visible{outline:2px solid var(--vsl-accent);outline-offset:3px}
 .vsl-d-lines .vsl-dot{width:34px;height:3px;border-radius:2px}
 .vsl-d-lines .vsl-dot.is-on{width:54px}
 .vsl-d-numbers .vsl-dot{width:auto;height:auto;padding:4px 2px;background:none;color:inherit;font:600 .82rem/1 ui-monospace,Menlo,monospace;border-radius:0;border-bottom:2px solid transparent}
-.vsl-d-numbers .vsl-dot.is-on{width:auto;background:none;border-bottom-color:var(--vsl-accent)}
+.vsl-d-numbers .vsl-dot.is-on{width:auto;background:none;border-bottom-color:var(--vsl-accent-t,var(--vsl-accent))}
 .vsl-fraction{font:600 .9rem/1 ui-monospace,Menlo,monospace;letter-spacing:.06em}
-.vsl-fraction .vsl-now{color:var(--vsl-accent);font-size:1.2em}
+.vsl-fraction .vsl-now{color:var(--vsl-accent-t,var(--vsl-accent));font-size:1.2em}
 .vsl-thumbs{display:none;justify-content:flex-start;gap:10px;overflow-x:auto;scrollbar-width:none;padding:4px 2px;margin-top:12px}
 .vsl-thumbs::-webkit-scrollbar{display:none}
 .vsl.is-ready .vsl-thumbs{display:flex}
@@ -333,7 +338,7 @@
 /* ---- autoplay progress ---- */
 .vsl-progress{position:absolute;left:0;right:0;bottom:0;z-index:7;height:3px;background:rgba(255,255,255,.22);overflow:hidden;display:none}
 .vsl.is-ready .vsl-progress{display:block}
-.vsl-progress i{display:block;width:100%;height:100%;background:var(--vsl-accent);transform:scaleX(0);transform-origin:left}
+.vsl-progress i{display:block;width:100%;height:100%;background:var(--vsl-accent-t,var(--vsl-accent));transform:scaleX(0);transform-origin:left}
 .vsl-progress.is-run i{transform:scaleX(1);transition:transform var(--vsl-delay) linear}
 .vsl:not(.vsl-k-slider):not(.vsl-k-gallery) .vsl-progress{position:relative;margin-top:14px;background:rgba(127,127,127,.2)}
 

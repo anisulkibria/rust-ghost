@@ -3,6 +3,7 @@
  * theme retunes the custom properties or takes over with events/*.hbs. */
 .ve, .ve-register {
   --ve-accent: var(--ghost-accent-color, #2a3b8f);
+  --ve-on-accent: oklch(from var(--ve-accent) clamp(0, (.68 - l) * 1000, 1) 0 0);
   --ve-line: color-mix(in srgb, currentColor 13%, transparent);
   --ve-tint: color-mix(in srgb, currentColor 3.5%, transparent);
   --ve-soft: color-mix(in srgb, currentColor 62%, transparent);
@@ -27,7 +28,7 @@
 .ve-error, .ve-ok, .ve-alert { padding: 13px 16px; border-radius: 14px; background: color-mix(in srgb, #d9483b 12%, transparent); margin: 0 0 16px; font-size: 15px; }
 .ve-ok { background: color-mix(in srgb, #2f9e5b 14%, transparent); }
 .ve-alert { font-weight: 600; } .ve-alert-soft { background: var(--ve-tint); font-weight: 500; }
-.ve-btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 48px; padding: 0 24px; border-radius: 999px; border: 0; background: var(--ve-accent); color: #fff !important; font: inherit; font-weight: 650; text-decoration: none !important; cursor: pointer; transition: transform .15s, filter .15s; }
+.ve-btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 48px; padding: 0 24px; border-radius: 999px; border: 0; background: var(--ve-accent); color: var(--ve-on-accent) !important; font: inherit; font-weight: 650; text-decoration: none !important; cursor: pointer; transition: transform .15s, filter .15s; }
 .ve-btn:hover { transform: translateY(-1px); filter: brightness(1.07); }
 .ve-btn-ghost { background: transparent; color: inherit !important; box-shadow: inset 0 0 0 1.5px var(--ve-line); }
 .ve-btn-wide { width: 100%; margin-top: 8px; }
@@ -40,7 +41,7 @@
 .ve-search input:focus { outline: none; border-color: var(--ve-accent); }
 .ve-views { display: inline-flex; padding: 4px; border-radius: 999px; background: var(--ve-tint); box-shadow: inset 0 0 0 1px var(--ve-line); }
 .ve-views a { padding: 8px 18px; border-radius: 999px; text-decoration: none; font-weight: 600; font-size: 14.5px; color: var(--ve-soft); }
-.ve-views a.on { background: var(--ve-accent); color: #fff; }
+.ve-views a.on { background: var(--ve-accent); color: var(--ve-on-accent); }
 .ve-subscribe { display: inline-flex; align-items: center; gap: 8px; height: 46px; padding: 0 18px; border-radius: 999px; box-shadow: inset 0 0 0 1.5px var(--ve-line); text-decoration: none; font-weight: 600; font-size: 14.5px; }
 .ve-subscribe::before { content: "＋"; font-weight: 700; color: var(--ve-accent); }
 .ve-chips { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 22px; }
@@ -100,7 +101,7 @@
 .ve-cell:nth-child(7n+1) { border-left: 0; }
 .ve-cell.is-out { background: var(--ve-tint); } .ve-cell.is-out .ve-dom { opacity: .4; }
 .ve-dom { font-size: 13.5px; font-weight: 700; width: 28px; height: 28px; display: inline-grid; place-items: center; border-radius: 50%; }
-.ve-cell.is-today .ve-dom { background: var(--ve-accent); color: #fff; }
+.ve-cell.is-today .ve-dom { background: var(--ve-accent); color: var(--ve-on-accent); }
 .ve-dot { display: flex; align-items: center; gap: 6px; padding: 4px 7px; border-radius: 8px; font-size: 12.5px; line-height: 1.25; text-decoration: none; background: color-mix(in srgb, var(--ve-c) 13%, transparent); min-width: 0; }
 .ve-dot:hover { background: color-mix(in srgb, var(--ve-c) 22%, transparent); }
 .ve-dot i { flex: none; width: 7px; height: 7px; border-radius: 50%; background: var(--ve-c); }
@@ -151,14 +152,14 @@
 /* the attendee's registration */
 .ve-reg { max-width: 720px; }
 .ve-done { text-align: center; padding: 18px 0 24px; } .ve-done h1 { font-size: clamp(32px, 4.5vw, 46px); margin: 12px 0 0; }
-.ve-done-ic { display: inline-grid; place-items: center; width: 68px; height: 68px; border-radius: 50%; background: var(--ve-accent); color: #fff; font-size: 30px; font-weight: 700; }
+.ve-done-ic { display: inline-grid; place-items: center; width: 68px; height: 68px; border-radius: 50%; background: var(--ve-accent); color: var(--ve-on-accent); font-size: 30px; font-weight: 700; }
 .ve-new .ve-done-ic { animation: ve-pop .6s cubic-bezier(.2,1.4,.4,1); }
 @keyframes ve-pop { from { transform: scale(.3); opacity: 0; } to { transform: scale(1); opacity: 1; } }
 .ve-pass { border-radius: 26px; overflow: hidden; background: var(--ve-tint); box-shadow: inset 0 0 0 1px var(--ve-line), 0 30px 60px -40px rgba(0,0,0,.45); }
 .ve-pass.is-off { opacity: .6; }
 .ve-pass-top { position: relative; display: flex; gap: 18px; padding: 22px; align-items: flex-start; }
 .ve-pass-art { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: .14; }
-.ve-pass-date { position: relative; flex: none; display: flex; flex-direction: column; align-items: center; justify-content: center; width: 76px; height: 84px; border-radius: 16px; background: var(--ve-accent); color: #fff; line-height: 1; }
+.ve-pass-date { position: relative; flex: none; display: flex; flex-direction: column; align-items: center; justify-content: center; width: 76px; height: 84px; border-radius: 16px; background: var(--ve-accent); color: var(--ve-on-accent); line-height: 1; }
 .ve-pass-date b { font-size: 30px; } .ve-pass-date span { font-size: 13px; font-weight: 700; text-transform: uppercase; letter-spacing: .08em; margin-top: 4px; }
 .ve-pass-body { position: relative; } .ve-pass-body h2 { margin: 0 0 8px; font-size: 24px; } .ve-pass-body h2 a { text-decoration: none; } .ve-pass-body p { margin: 2px 0; }
 .ve-pass-tear { height: 0; border-top: 2px dashed var(--ve-line); margin: 0 22px; }

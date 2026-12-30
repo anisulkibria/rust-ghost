@@ -223,6 +223,7 @@ pub struct Nav {
 #[serde(default)]
 pub struct Style {
     pub tone: String,
+    /// A hex colour, or [`SITE`].
     pub accent: String,
     pub font: String,
     pub size: String,
@@ -372,7 +373,7 @@ impl Default for Style {
     fn default() -> Self {
         Style {
             tone: "light".into(),
-            accent: "#ffb547".into(),
+            accent: SITE.into(),
             font: "inherit".into(),
             size: "l".into(),
             overlay: 35,
@@ -454,6 +455,31 @@ pub fn colour(v: &str, default: &str) -> String {
     } else {
         default.to_string()
     }
+}
+
+/// A colour of the slider's own choosing that is the site's instead: the
+/// accent colour from Settings → General, whatever it is changed to.
+pub const SITE: &str = "site";
+
+/// As [`colour`], with [`SITE`] let through.
+fn colour_or_site(v: &str, default: &str) -> String {
+    if v.trim().eq_ignore_ascii_case(SITE) {
+        SITE.to_string()
+    } else {
+        colour(v, default)
+    }
+}
+
+/// The CSS for a colour that may be [`SITE`], and for words on top of it.
+fn css_colour(v: &str, default: &str, on: fn(&str) -> &'static str) -> (String, String) {
+    let v = colour_or_site(v, default);
+    if v == SITE {
+        // The words turn dark where white would not read (as in the apps' own styles).
+        const ACCENT: &str = "var(--ghost-accent-color,#1f4e79)";
+        return (ACCENT.into(), format!("oklch(from {ACCENT} clamp(0,(.68 - l)*1000,1) 0 0)"));
+    }
+    let words = on(&v).to_string();
+    (v, words)
 }
 
 /// A link a visitor may be sent to: `http(s)://…`, a site path `/…` (not
@@ -546,7 +572,7 @@ pub fn normalise(mut s: Slider) -> Slider {
 
     let st = &mut s.style;
     st.tone = pick(&st.tone, TONES, "light");
-    st.accent = colour(&st.accent, &d.style.accent);
+    st.accent = colour_or_site(&st.accent, &d.style.accent);
     st.font = pick(&st.font, FONTS, "inherit");
     st.size = pick(&st.size, SIZES, "l");
     st.overlay = clamp(st.overlay, 0, 90);
@@ -558,7 +584,7 @@ pub fn normalise(mut s: Slider) -> Slider {
     st.content_width = clamp(st.content_width, 240, 1400);
     st.card_bg = colour(&st.card_bg, &d.style.card_bg);
     st.panel = pick(&st.panel, PANELS, "none");
-    st.panel_color = colour(&st.panel_color, &d.style.panel_color);
+    st.panel_color = colour_or_site(&st.panel_color, &d.style.panel_color);
     st.panel_size = clamp(st.panel_size, 280, 760);
 
     s.slides.truncate(MAX_SLIDES);
@@ -780,7 +806,13 @@ pub fn render(s: &Slider, slides: &[Slide], opts: &RenderOpts<'_>) -> String {
         classes.push("vsl-rev".into());
     }
 
+    if st.accent == SITE {
+        classes.push("vsl-site".into());
+    }
+
     let ov = st.overlay as f64 / 100.0;
+    let (accent, on_accent) = css_colour(&st.accent, SITE, on_colour);
+    let (pc, on_pc) = css_colour(&st.panel_color, "#0b0f19", on_panel);
     let style = format!(
         "--vsl-pv:{pv};--vsl-pv-t:{pvt};--vsl-pv-m:{pvm};--vsl-gap:{gap}px;--vsl-peek:{peek}px;--vsl-r:{r}px;--vsl-h:{h}px;--vsl-h-m:{hm}px;--vsl-ratio:{ratio};--vsl-accent:{accent};--vsl-on-accent:{on_accent};--vsl-ov:{ov};--vsl-ovc:{ovc};--vsl-speed:{speed}ms;--vsl-delay:{delay}ms;--vsl-cw:{cw}px;--vsl-card:{cbg};--vsl-n:{count};--vsl-tick:{tick}s;--vsl-pc:{pc};--vsl-on-pc:{on_pc};--vsl-ps:{ps}px",
         gap = l.gap,
@@ -789,15 +821,11 @@ pub fn render(s: &Slider, slides: &[Slide], opts: &RenderOpts<'_>) -> String {
         h = l.height_px,
         hm = l.height_px_m,
         ratio = l.ratio,
-        accent = colour(&st.accent, "#ffb547"),
-        on_accent = on_colour(&colour(&st.accent, "#ffb547")),
         ovc = colour(&st.overlay_color, "#0b0f19"),
         speed = m.speed,
         delay = m.delay,
         cw = st.content_width,
         cbg = colour(&st.card_bg, "#ffffff"),
-        pc = colour(&st.panel_color, "#0b0f19"),
-        on_pc = on_panel(&colour(&st.panel_color, "#0b0f19")),
         ps = st.panel_size,
         count = slides.len(),
         // A first guess for the ticker's lap; the runtime measures the real
@@ -1220,7 +1248,7 @@ pub fn templates() -> Vec<Template> {
     offers.style.position = "center-right".into();
     offers.style.align = "center".into();
     offers.style.panel = "dial".into();
-    offers.style.panel_color = "#b4470b".into();
+    offers.style.panel_color = SITE.into();
     offers.style.overlay = 0;
     offers.slides = [
         (
@@ -1558,6 +1586,22 @@ mod tests {
         assert_eq!(on_colour("#ffb547"), "#0b0f19");
         assert_eq!(on_colour("#1d4ed8"), "#ffffff");
         assert_eq!(on_colour("#fff"), "#0b0f19");
+    }
+
+    #[test]
+    fn the_accent_and_the_panel_can_be_the_sites() {
+        let mut s = parse(
+            r##"{"style":{"accent":" Site ","panel":"circle","panel_color":"site"},"slides":[{"heading":"A"}]}"##,
+        );
+        assert_eq!((s.style.accent.as_str(), s.style.panel_color.as_str()), (SITE, SITE));
+        let html = render(&s, &s.slides, &opts());
+        assert!(html.contains("vsl-site"));
+        assert!(html.contains("--vsl-accent:var(--ghost-accent-color,#1f4e79);--vsl-on-accent:oklch(from var(--ghost"));
+        assert!(html.contains("--vsl-pc:var(--ghost-accent-color,#1f4e79);--vsl-on-pc:oklch(from var(--ghost"));
+        // A colour of its own stays as it is.
+        s.style.accent = "#ffb547".into();
+        let html = render(&s, &s.slides, &opts());
+        assert!(html.contains("--vsl-accent:#ffb547;--vsl-on-accent:#0b0f19") && !html.contains("vsl-site"));
     }
 
     /// Sliders saved before panels, figures and the pause button existed look

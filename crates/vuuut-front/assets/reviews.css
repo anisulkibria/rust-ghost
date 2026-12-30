@@ -8,6 +8,7 @@
   --vrv-soft: color-mix(in srgb, currentColor 4%, transparent);
   --vrv-muted: color-mix(in srgb, currentColor 62%, transparent);
   --vrv-accent: var(--ghost-accent-color, currentColor);
+  --vrv-on-accent: oklch(from var(--vrv-accent) clamp(0, (.68 - l) * 1000, 1) 0 0);
   --vrv-radius: 16px;
   --vrv-gap: 20px;
   margin: 2em 0;
@@ -109,7 +110,7 @@
 .vrv-write > summary {
   list-style: none; cursor: pointer; display: inline-flex; align-items: center; gap: 8px;
   padding: 10px 18px; border-radius: 999px; font-weight: 600; font-size: .92em;
-  background: var(--vrv-accent); color: #fff;
+  background: var(--vrv-accent); color: var(--vrv-on-accent);
 }
 .vrv-write > summary::-webkit-details-marker { display: none; }
 .vrv-write[open] { flex-basis: 100%; }
@@ -136,7 +137,7 @@
 .vrv-as { margin: 0; font-size: .9em; color: var(--vrv-muted); }
 .vrv-send {
   justify-self: start; padding: 11px 22px; border: 0; border-radius: 999px; cursor: pointer;
-  background: var(--vrv-accent); color: #fff; font: inherit; font-weight: 600;
+  background: var(--vrv-accent); color: var(--vrv-on-accent); font: inherit; font-weight: 600;
 }
 .vrv-send[disabled] { opacity: .6; cursor: progress; }
 .vrv-msg { margin: 0; padding: 10px 12px; border-radius: 10px; font-size: .9em; background: color-mix(in srgb, #30a46c 14%, transparent); }

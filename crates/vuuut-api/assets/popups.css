@@ -14,7 +14,7 @@
 
 .gh-popup {
   --pu-accent: var(--ghost-accent-color, #3a3a3a);
-  --pu-on-accent: #fff;
+  --pu-on-accent: oklch(from var(--pu-accent) clamp(0, (.68 - l) * 1000, 1) 0 0);
   --pu-ink: #1f1a1d;
   --pu-ink-2: #5f5559;
   --pu-glass: rgba(255, 255, 255, .74);
