@@ -23,6 +23,9 @@ pub struct CsvProduct {
     pub handle: String,
     pub title: String,
     pub body_html: String,
+    /// Vuuut's own column, which Shopify's files do not have: `None` keeps
+    /// what the product says here.
+    pub excerpt: Option<String>,
     pub vendor: String,
     pub product_type: String,
     pub tags: Vec<String>,
@@ -181,6 +184,7 @@ pub fn parse(text: &str, currency: &str) -> Result<Parsed, String> {
                     handle: handle.clone(),
                     title: if title.is_empty() { handle.replace('-', " ") } else { title },
                     body_html: get("body (html)"),
+                    excerpt: col.contains_key("short description").then(|| rules::clean(&get("short description"), 500)),
                     vendor: rules::clean(&get("vendor"), 120),
                     product_type: rules::clean(
                         &{
@@ -361,6 +365,7 @@ pub const COLUMNS: &[&str] = &[
     "Variant Weight Unit",
     "Cost per item",
     "Status",
+    "Short Description",
 ];
 
 /// Write products as a Shopify product CSV. `site` turns this store's
@@ -393,6 +398,7 @@ pub fn write(products: &[CsvProduct], currency: &str, site: &str) -> String {
                 set("SEO Title", p.seo_title.clone());
                 set("SEO Description", p.seo_description.clone());
                 set("Status", p.status.clone());
+                set("Short Description", p.excerpt.clone().unwrap_or_default());
             }
             if let Some(v) = v {
                 if p.options.is_empty() {
@@ -494,7 +500,10 @@ ebook,The E-book,<p>Read it.</p>,Acme,,Books,,true,Title,Default Title,,,,,,,,EB
 
     #[test]
     fn what_is_written_reads_back_the_same() {
-        let p = parse(SHOPIFY, "USD").unwrap().products;
+        let mut p = parse(SHOPIFY, "USD").unwrap().products;
+        assert!(p.iter().all(|x| x.excerpt.is_none()), "Shopify's file does not touch the short description");
+        p[0].excerpt = Some("Soft, heavy cotton.".into());
+        p[1].excerpt = Some(String::new());
         let csv = write(&p, "USD", "https://example.test");
         assert!(csv.starts_with("Handle,Title,Body (HTML),Vendor"));
         let again = parse(&csv, "USD").unwrap();

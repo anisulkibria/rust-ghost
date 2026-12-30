@@ -103,6 +103,7 @@ pub(crate) async fn products_export(State(state): State<AppState>, headers: Head
                     image: v.image.clone(),
                 })
                 .collect(),
+            excerpt: Some(p.excerpt.clone()),
             images: p.image_list(),
             seo_title: p.seo_title.clone(),
             seo_description: p.seo_description.clone(),
@@ -194,7 +195,7 @@ pub(crate) async fn products_import(
             status: if draft && existing.is_none() { "draft".into() } else { p.status.clone() },
             description_lexical: vuuut_render::lexical::wrap_existing(Some(""), Some(&p.body_html)).unwrap_or_default(),
             description_html: p.body_html.clone(),
-            excerpt: existing.as_ref().map(|e| e.excerpt.clone()).unwrap_or_default(),
+            excerpt: p.excerpt.clone().or_else(|| existing.as_ref().map(|e| e.excerpt.clone())).unwrap_or_default(),
             vendor: p.vendor.clone(),
             product_type: p.product_type.clone(),
             tags: p.tags.clone(),

@@ -947,6 +947,7 @@ async fn products(
             status: if p.status == "archived" { "draft".into() } else { p.status.clone() },
             description_lexical: vuuut_render::lexical::wrap_existing(Some(""), Some(&p.body_html)).unwrap_or_default(),
             description_html: p.body_html.clone(),
+            excerpt: p.excerpt.clone().unwrap_or_default(),
             vendor: p.vendor.clone(),
             product_type: p.product_type.clone(),
             featured: p.tags.iter().any(|t| t.eq_ignore_ascii_case("featured")),

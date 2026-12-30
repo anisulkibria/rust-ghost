@@ -439,6 +439,11 @@ async fn a_themes_product_csv_installs_as_store_products() {
     let images: String =
         sqlx::query_scalar("SELECT images FROM ecom_products LIMIT 1").fetch_one(&f.state.db).await.unwrap();
     assert!(images == "[]" || images.is_empty(), "Photos unchecked leaves pictures out: {images}");
+    let line: String = sqlx::query_scalar("SELECT excerpt FROM ecom_products WHERE handle = 'gift-card'")
+        .fetch_one(&f.state.db)
+        .await
+        .unwrap();
+    assert_eq!(line, "For somebody who needs an hour of rest.");
 }
 
 #[tokio::test]
@@ -713,9 +718,9 @@ const STUDIO: &str = "wayletter-studio";
 /// Two test-only themes whose demo brings a homepage made in the page builder.
 const HOMES: [&str; 2] = ["first-home", "second-home"];
 
-const STUDIO_PRODUCTS: &str = "Handle,Title,Body (HTML),Vendor,Type,Tags,Published,Option1 Name,Option1 Value,Variant Price,Variant Compare At Price,Variant Inventory Qty,Variant Requires Shipping,Image Src,Status
-gift-card,Gift card,<p>A gift card for any treatment.</p>,Studio,Gifts,gifts,TRUE,Value,Fifty,50.00,,100,FALSE,https://example.com/gift.jpg,active
-oil,Massage oil,<p>The oil we use in the studio.</p>,Studio,Shop,shop,TRUE,Size,100 ml,18.00,,20,TRUE,,active
+const STUDIO_PRODUCTS: &str = "Handle,Title,Body (HTML),Vendor,Type,Tags,Published,Option1 Name,Option1 Value,Variant Price,Variant Compare At Price,Variant Inventory Qty,Variant Requires Shipping,Image Src,Status,Short Description
+gift-card,Gift card,<p>A gift card for any treatment.</p>,Studio,Gifts,gifts,TRUE,Value,Fifty,50.00,,100,FALSE,https://example.com/gift.jpg,active,For somebody who needs an hour of rest.
+oil,Massage oil,<p>The oil we use in the studio.</p>,Studio,Shop,shop,TRUE,Size,100 ml,18.00,,20,TRUE,,active,
 ";
 
 /// A content folder for these tests: everything in `content/` linked in,

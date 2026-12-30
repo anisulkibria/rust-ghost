@@ -1,0 +1,178 @@
+<!doctype html><meta charset="utf-8">
+<link href="https://fonts.googleapis.com/css2?family=Bona+Nova:ital@0;1&family=Amiri&display=swap" rel="stylesheet">
+<body style="margin:0;background:#ddd;font-family:'Bona Nova'">Tola<i>Tola</i><b style="font:16px Amiri">عود</b>
+<script type="importmap">{"imports":{"three":"./node_modules/three/build/three.module.js","three/examples/jsm/":"./node_modules/three/examples/jsm/","three-mesh-bvh":"./node_modules/three-mesh-bvh/build/index.module.js","three-gpu-pathtracer":"./node_modules/three-gpu-pathtracer/build/index.module.js"}}</script>
+<script type="module">
+/* The bottles of the Tola demo, drawn as numbers and lit like a product photo:
+   light is followed through glass and oil (path tracing), so the bend, the
+   color and the bright spots on the table are real. Millimetres, y is up. */
+import * as T from 'three';
+import { WebGLPathTracer, GradientEquirectTexture } from 'three-gpu-pathtracer';
+import { RectAreaLightUniformsLib } from 'three/examples/jsm/lights/RectAreaLightUniformsLib.js';
+const r = new T.WebGLRenderer({ antialias: false, preserveDrawingBuffer: true });
+document.body.appendChild(r.domElement);
+const V = (x, y) => new T.Vector2(x, y), col = c => new T.Color(c);
+let G = {};
+const glass = (o = {}) => new T.MeshPhysicalMaterial({ color: 0xffffff, roughness: 0, transmission: 1, ior: 1.5, thickness: 1, attenuationColor: col('#dfeee6'), attenuationDistance: 260, ...G, ...o });
+const oilM = (c, d) => new T.MeshPhysicalMaterial({ color: 0xffffff, roughness: 0, transmission: 1, ior: 1.02, thickness: 1, attenuationColor: col(c), attenuationDistance: d, specularIntensity: 0 });
+const M = {
+    brass: new T.MeshPhysicalMaterial({ color: col('#c9a35c'), metalness: 1, roughness: .24 }),
+    steel: new T.MeshPhysicalMaterial({ color: col('#cfd2d0'), metalness: 1, roughness: .15 }),
+    lacquer: c => new T.MeshPhysicalMaterial({ color: col(c), roughness: .32, clearcoat: 1, clearcoatRoughness: .06 }),
+    matte: (c, rough = .85) => new T.MeshPhysicalMaterial({ color: col(c), roughness: rough }),
+};
+const mesh = (g, m, x = 0, y = 0, z = 0) => { const o = new T.Mesh(g, m); o.position.set(x, y, z); return o; };
+const lathe = (pts, n = 128) => new T.LatheGeometry(pts.map(p => V(p[0], p[1])), n);
+/* A closed outline of a round body: straight pieces whose corners are rounded. */
+function round(pts, seg = 10) {
+    const out = [];
+    pts.forEach((p, i) => { const q = p[2] || 0, a = pts[i - 1], b = pts[i + 1]; if (!q || !a || !b) return out.push([p[0], p[1]]);
+        const u = V(a[0] - p[0], a[1] - p[1]).setLength(q), w = V(b[0] - p[0], b[1] - p[1]).setLength(q);
+        for (let k = 0; k <= seg; k++) { const t = k / seg, s = 1 - t; out.push([p[0] + u.x * s * s + w.x * t * t, p[1] + u.y * s * s + w.y * t * t]); } });
+    return out;
+}
+/* A block with cut corners and a fine bevel, standing on y = 0. */
+function block(w, d, h, cut, bev = 1.1) {
+    const a = w / 2 - bev, b = d / 2 - bev, c = cut, s = new T.Shape();
+    [[-a + c, -b], [a - c, -b], [a, -b + c], [a, b - c], [a - c, b], [-a + c, b], [-a, b - c], [-a, -b + c]].forEach((p, i) => i ? s.lineTo(...p) : s.moveTo(...p));
+    s.closePath();
+    const g = new T.ExtrudeGeometry(s, { depth: h - 2 * bev, bevelEnabled: true, bevelSize: bev, bevelThickness: bev, bevelSegments: 3, curveSegments: 1 });
+    g.rotateX(-Math.PI / 2); g.translate(0, bev, 0); return g;
+}
+function flip(g) { const i = g.index ? g.toNonIndexed() : g, p = i.attributes.position, n = i.attributes.normal; for (let k = 0; k < p.count; k += 3) { for (const at of [p, n, i.attributes.uv]) { if (!at) continue; for (let c = 0; c < at.itemSize; c++) { const v = at.array[(k + 1) * at.itemSize + c]; at.array[(k + 1) * at.itemSize + c] = at.array[(k + 2) * at.itemSize + c]; at.array[(k + 2) * at.itemSize + c] = v; } } } for (let k = 0; k < n.array.length; k++) n.array[k] *= -1; return i; }
+const paper = (w, h, draw, rough = .85) => {
+    const c = document.createElement('canvas'); c.width = 1024; c.height = Math.round(1024 * h / w); const x = c.getContext('2d'); draw(x, c.width, c.height);
+    const t = new T.CanvasTexture(c); t.colorSpace = T.SRGBColorSpace; t.anisotropy = 8; return new T.MeshPhysicalMaterial({ map: t, roughness: rough, side: T.DoubleSide });
+};
+/* The paper label: the oil's name and, smaller, its Arabic name. */
+const wrap = (R, h, t, o) => mesh(new T.CylinderGeometry(R, R, h, 48, 1, true, -t / 2, t), printed(R * t, h, o));
+const label = (w, h, o) => mesh(new T.PlaneGeometry(w, h), printed(w, h, o));
+const printed = (w, h, o) => paper(w, h, (x, a, b) => {
+    x.fillStyle = o.paper || '#f3f1e8'; x.fillRect(0, 0, a, b); x.strokeStyle = x.fillStyle = o.ink || '#22301f'; x.lineWidth = 7; x.strokeRect(22, 22, a - 44, b - 44); x.textAlign = 'center'; x.textBaseline = 'middle';
+    let q = b * .46; do { x.font = `${q}px "Bona Nova"`; q -= 2; } while (x.measureText(o.name).width > a * .84); x.fillText(o.name, a / 2, b * .53);
+});
+/* The inside of a flask: a drop. Radius at height t (0 bottom, 1 neck). */
+const drop = (R, n, y0, y1) => { const out = [[0, y0]]; for (let i = 1; i <= 60; i++) { const t = i / 60, k = Math.sin(Math.PI * Math.pow(t, .62)) , body = R * Math.pow(Math.max(0, Math.sin(Math.PI * Math.pow(t * .96, .74))), .72); out.push([Math.max(t > .6 ? n : 0, body), y0 + (y1 - y0) * t]); } out.push([0, y1]); return out; };
+function inside(g, prof, level, oil, dens) {
+    g.add(mesh(flip(lathe(cutBelow(prof, level + .06))), glass()));
+    g.add(mesh(lathe(cutAbove(prof, level).map(([a, b]) => [Math.max(0, a - .02), b])), oilM(oil, dens)));
+}
+const at = (prof, y) => { for (let i = 1; i < prof.length; i++) if ((prof[i - 1][1] - y) * (prof[i][1] - y) <= 0 && prof[i][1] !== prof[i - 1][1]) { const t = (y - prof[i - 1][1]) / (prof[i][1] - prof[i - 1][1]); return prof[i - 1][0] + t * (prof[i][0] - prof[i - 1][0]); } return 0; };
+const cutBelow = (p, y) => [[0, y], [at(p, y), y], ...p.filter(q => q[1] > y)];
+const cutAbove = (p, y) => [...p.filter(q => q[1] < y), [at(p, y), y], [0, y]];
+const things = {
+    /* the flask: a cut glass block, a drop-shaped inside, a glass ball stopper with its rod */
+    flask(o) {
+        const g = new T.Group(), k = o.k || 1, w = 35 * k, h = 58 * k;
+        g.add(mesh(block(w, w * .82, h, 5.6 * k, 1.1 * k), glass()));
+        const p = drop(12.8 * k, 4.2 * k, 14 * k, h - 1.2 * k), level = h * (o.level || .69);
+        inside(g, p, level, o.oil, (o.dens || 14) * k);
+        if (!o.open) g.add(mesh(lathe(round([[0, 0], [1.5 * k, 0], [1.5 * k, h - 1.4 * k - level - .2], [0, h - 1.4 * k - level - .2]]), 32), glass(), 0, level + .14));
+        const q = o.open ? 4.4 * k : 0;
+        g.add(mesh(lathe(round([[q, 0], [8.4 * k, 0, .6], [8.4 * k, 5 * k, .9], [6.4 * k, 5.4 * k, .4], [6.4 * k, 7.4 * k, .5], [q, 7.4 * k], ...(q ? [[q, 0]] : [])])), M.brass, 0, h + .02));
+        if (!o.open) g.add(mesh(new T.SphereGeometry(10.6 * k, 96, 64), glass(), 0, h + 17.4 * k));
+        if (o.name) { const t = label(18.5 * k, 6.8 * k, o); t.position.set(0, 6.8 * k, w * .41 + .08); g.add(t); }
+        return g;
+    },
+    /* the small roll-on: a glass tube with a lacquered cap */
+    roll(o) {
+        const g = new T.Group(), k = o.k || 1, h = 43 * k, R = 8.2 * k, q = 5.7 * k;
+        g.add(mesh(lathe(round([[0, 0], [R, 0, 1.4 * k], [R, h, .8 * k], [0, h]])), glass()));
+        const room = round([[0, 4 * k], [q, 4 * k, 2.4 * k], [q, h - 1, .4], [0, h - 1]]);
+        if (o.empty) g.add(mesh(flip(lathe(room)), glass())); else inside(g, room, h * .82, o.oil, (o.dens || 14) * .75);
+        g.add(mesh(lathe(round([[0, 0], [R + .25, 0, .3], [R + .25, 2.6 * k, .3], [0, 2.6 * k]])), M.brass, 0, h + .02));
+        g.add(mesh(lathe(round([[0, 0], [R + .1, 0, .5], [R - .3, 17 * k, 2.2 * k], [0, 17.6 * k]])), M.lacquer(o.cap || '#1d2a1f'), 0, h + 2.7 * k));
+        if (o.name) { const t = 1.75; const m = wrap(R + .06, 8.6 * k, t, o); m.position.y = 17 * k; g.add(m); }
+        return g;
+    },
+    /* the stopper beside an open flask, with its rod */
+    stopper(o) {
+        const g = new T.Group(), k = o.k || 1, i = new T.Group();
+        i.add(mesh(new T.SphereGeometry(10.6 * k, 96, 64), glass()));
+        i.add(mesh(lathe(round([[0, 0], [6.4 * k, 0, .5], [6.4 * k, 3 * k, .5], [0, 3 * k]])), M.brass, 0, -12.6 * k));
+        i.add(mesh(lathe(round([[0, 0], [1.5 * k, .4, 1], [1.5 * k, 34 * k], [0, 34 * k]]), 32), glass(), 0, -46.8 * k));
+        i.rotation.z = Math.PI / 2 - .16; i.position.y = 10.65 * k; g.add(i); return g;
+    },
+    /* a 1 ml sample vial */
+    vial(o) {
+        const g = new T.Group(), k = o.k || 1, h = 30 * k, R = 4.6 * k, q = 3.4 * k;
+        g.add(mesh(lathe(round([[0, 0], [R, 0, 1 * k], [R, h, .4 * k], [0, h]])), glass()));
+        inside(g, round([[0, 2 * k], [q, 2 * k, 1.6 * k], [q, h - .6, .3], [0, h - .6]]), h * .84, o.oil, (o.dens || 14) * .5);
+        g.add(mesh(lathe(round([[0, 0], [R + .5, 0, .4], [R + .5, 8 * k, .8], [0, 8 * k]])), M.lacquer(o.cap || '#1d2a1f'), 0, h + .05));
+        return g;
+    },
+    /* a box: bottom and, with lid, a lid that leans against it */
+    tray(o) {
+        const g = new T.Group(), t = 1.6, m = M.matte(o.color, .8), { w, d, h } = o, side = (a, b, c, x, y, z) => g.add(mesh(new T.BoxGeometry(a, b, c), m, x, y, z));
+        side(w, t, d, 0, t / 2, 0); side(w, h, t, 0, h / 2, d / 2 - t / 2); side(w, h, t, 0, h / 2, -d / 2 + t / 2); side(t, h, d, w / 2 - t / 2, h / 2, 0); side(t, h, d, -w / 2 + t / 2, h / 2, 0);
+        g.add(mesh(new T.BoxGeometry(w - 2 * t, h * .45, d - 2 * t), M.matte(o.inner || '#d8d0bd', .95), 0, h * .225 + t, 0)); return g;
+    },
+    print(o) { const m = paper(o.w, o.h, (x, a, b) => { x.fillStyle = o.paper; x.fillRect(0, 0, a, b); x.fillStyle = o.ink; x.textAlign = 'center'; x.textBaseline = 'middle'; x.font = `${b * o.size}px "Bona Nova"`; x.letterSpacing = `${b * .04}px`; x.fillText(o.text, a / 2, b * .53); }); return mesh(new T.PlaneGeometry(o.w, o.h), m); },
+    /* a glass jar with a wooden or lacquered lid, filled with chips or discs */
+    jar(o) {
+        const g = new T.Group(), R = 27, h = 46; let seed = 7; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+        g.add(mesh(lathe(round([[0, 0], [R, 0, 4], [R, h, 2], [0, h]])), glass()));
+        g.add(mesh(flip(lathe(round([[0, 3], [R - 2.6, 3, 4], [R - 2.6, h - .3, .4], [0, h - .3]]))), glass()));
+        const mats = o.colors.map(c => M.matte(c, .8));
+        for (let i = 0; i < 330; i++) { const a = rnd() * 6.283, q = Math.sqrt(rnd()) * (R - 7.5), y = 5.5 + rnd() * (o.fill || 30), z = 1.6 + rnd() * 1.8; const c = mesh(new T.BoxGeometry(4 + rnd() * 7, z, 2.4 + rnd() * 3.4), mats[i % mats.length], Math.cos(a) * q, y, Math.sin(a) * q); c.rotation.set(rnd() * 1.4 - .7, rnd() * 6.283, rnd() * 1.4 - .7); g.add(c); }
+        g.add(mesh(lathe(round([[0, 0], [R + .8, 0, .6], [R + .8, 11, 1.4], [0, 11]])), o.lid === 'brass' ? M.brass : M.lacquer(o.lid || '#1d2a1f'), 0, h + .05));
+        const m = wrap(R + .08, 14, 1.35, { name: o.name }); m.position.y = 20; g.add(m); return g;
+    },
+    /* the incense burner: stoneware with a brass bowl */
+    burner(o) {
+        const g = new T.Group(), m = M.matte(o.color, .7);
+        g.add(mesh(lathe(round([[0, 0], [22, 0, 2], [20, 5, 3], [9, 13, 6], [8, 34, 10], [30, 48, 7], [32, 66, 1.2], [29, 66, 1.2], [26, 52, 6], [0, 50]])), m));
+        g.add(mesh(lathe(round([[0, 54], [22, 55, 6], [27.6, 67.2, .8], [26.8, 67.6, .4], [20, 57, 6], [0, 56]])), Object.assign(M.brass.clone(), { side: T.DoubleSide })));
+        return g;
+    },
+    /* a tall bottle for rose water */
+    tall(o) {
+        const g = new T.Group(), R = 17, h = 82;
+        g.add(mesh(lathe(round([[0, 0], [R, 0, 3], [R, h, 9], [7.5, h + 6, 3], [7.5, h + 12], [0, h + 12]])), glass()));
+        inside(g, round([[0, 4], [R - 2.4, 4, 3], [R - 2.4, h - 2, 8], [5.4, h + 5, 3], [5.4, h + 11.5], [0, h + 11.5]]), h * .86, o.oil, o.dens);
+        g.add(mesh(lathe(round([[0, 0], [9, 0, .6], [9, 17, 1.4], [0, 17]])), M.lacquer('#1d2a1f'), 0, h + 12.1));
+        const m = wrap(R + .08, 20, 1.5, { name: o.name }); m.position.y = 36; g.add(m); return g;
+    },
+    slab(o) { return mesh(block(o.w, o.d, o.h, .01, .7), M.matte(o.color, .75)); },
+    disc(o) { return mesh(lathe(round([[0, 0], [o.R, 0, .8], [o.R, o.h, .8], [0, o.h]])), M.matte(o.color, .75)); },
+};
+function backdrop(c, back = -150) {
+    const s = new T.Shape(), R = 90, p = [[420, 0]]; for (let i = 0; i <= 24; i++) { const a = i / 24 * Math.PI / 2; p.push([back + R - Math.sin(a) * R, R - Math.cos(a) * R]); } p.push([back, 700]);
+    const n = p.length, pos = [], idx = []; p.forEach(([z, y]) => pos.push(-900, y, z, 900, y, z)); for (let i = 0; i < n - 1; i++) { const a = i * 2; idx.push(a, a + 1, a + 2, a + 1, a + 3, a + 2); }
+    const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(pos, 3)); g.setIndex(idx); g.computeVertexNormals();
+    const m = M.matte(c, .95); m.side = T.DoubleSide; return mesh(g, m);
+}
+let pt;
+window.shoot = async (j) => {
+    G = { ...(j.g || {}) }; if (G.attenuationColor) G.attenuationColor = col(G.attenuationColor);
+    const W = j.w || 1000, H = j.h || 1250; r.setPixelRatio(1); r.setSize(W, H);
+    const s = new T.Scene(); s.add(backdrop(j.ground || '#d9d8cf', j.back));
+    for (const o of j.items) { const g = things[o.kind](o); g.position.set(o.x || 0, o.y || 0, o.z || 0); g.rotation.set(o.rx || 0, o.ry || 0, o.rz || 0); s.add(g); }
+    const L = (w, h, x, y, z, i, c = '#fff', to = [0, 28, 0]) => { const l = new T.RectAreaLight(col(c), i, w, h); l.position.set(x, y, z); l.lookAt(...to); s.add(l); };
+    const k = j.key || [-170, 210, -120]; L(j.soft || 46, j.soft || 46, ...k, j.power ?? 520, '#fff5e8');
+    L(170, 200, -150, 150, 380, j.front ?? 4.2, '#fbfaf6'); L(120, 260, 260, 150, 60, 3.2, '#f2f6ff'); L(260, 160, -60, 330, 180, 1.6);
+    const env = new GradientEquirectTexture(16); env.topColor.set('#ffffff'); env.bottomColor.set('#b9b6aa'); env.update(); s.environment = env; s.environmentIntensity = j.fill ?? .42; s.background = col(j.ground || '#d9d8cf');
+    const cam = new T.PerspectiveCamera(j.fov || 18, W / H, 1, 3000); cam.position.set(...(j.cam || [0, 78, 345])); cam.lookAt(...(j.at || [0, 37, 0])); cam.updateMatrixWorld(); s.updateMatrixWorld(true);
+    pt ??= new WebGLPathTracer(r); pt.renderToCanvas = false; pt.bounces = j.bounces || 14; pt.transmissiveBounces = j.tb || 14; pt.filterGlossyFactor = j.filter ?? .35; pt.tiles.set(j.tiles || 2, j.tiles || 2); pt.minSamples = 1; pt.renderDelay = 0; pt.fadeDuration = 0; pt.dynamicLowRes = false;
+    pt.setScene(s, cam); const n = j.spp || 200, t0 = performance.now(), gl = r.getContext(), px = new Uint8Array(4);
+    let last = 0; while (pt.samples < n) { pt.renderSample(); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px); if (performance.now() - last > 200) { last = performance.now(); await new Promise(f => setTimeout(f, 0)); } if (performance.now() - t0 > (j.max || 240) * 1000) break; }
+    const buf = new Float32Array(W * H * 4); r.readRenderTargetPixels(pt.target, 0, 0, W, H, buf); const rgb = new Float32Array(W * H * 3);
+    for (let i = 0, k = 0; i < buf.length; i += 4) { rgb[k++] = buf[i]; rgb[k++] = buf[i + 1]; rgb[k++] = buf[i + 2]; }
+    await fetch('/raw?w=' + W + '&h=' + H, { method: 'POST', body: rgb.buffer });
+    return { spp: Math.round(pt.samples), ms: Math.round(performance.now() - t0) };
+};
+/* Light values to a picture: exposure, soft highlights that keep the color
+   (Khronos PBR neutral), a little contrast and saturation. Rows run upwards. */
+window.grade = async j => {
+    const d = new Float32Array(await (await fetch('/clean')).arrayBuffer()), W = j.w || 1000, H = j.h || 1250, c = document.createElement('canvas'); c.width = W; c.height = H;
+    const x = c.getContext('2d'), im = x.createImageData(W, H), ex = j.exposure || 1, con = j.contrast ?? .12, sat = j.sat ?? .9;
+    for (let y = 0; y < H; y++) for (let q = 0; q < W; q++) {
+        const i = ((H - 1 - y) * W + q) * 3, o = (y * W + q) * 4; let R = d[i] * ex, G = d[i + 1] * ex, B = d[i + 2] * ex;
+        const m = Math.min(R, G, B), off = m < .08 ? m - 6.25 * m * m : .04; R -= off; G -= off; B -= off;
+        const pk = Math.max(R, G, B); if (pk > .76) { const D = 1 - .76, np = 1 - D * D / (pk + D - .76), f = np / pk; R *= f; G *= f; B *= f; const g = 1 - 1 / (.15 * (pk - np) + 1); R += (np - R) * g; G += (np - G) * g; B += (np - B) * g; }
+        const l = .2126 * R + .7152 * G + .0722 * B; [R, G, B].forEach((v, k) => { v = Math.max(0, l + (v - l) * sat); v = v <= .0031308 ? v * 12.92 : 1.055 * Math.pow(v, 1 / 2.4) - .055; v = Math.min(1, v); v += con * (v * v * (3 - 2 * v) - v) * 1.6; im.data[o + k] = v * 255 + Math.random() - .5; }); im.data[o + 3] = 255;
+    }
+    x.putImageData(im, 0, 0); return c.toDataURL('image/png');
+};
+await document.fonts.load('italic 40px "Bona Nova"'); await document.fonts.load('40px Amiri', 'عود'); await document.fonts.ready; window.ready = true;
+</script>

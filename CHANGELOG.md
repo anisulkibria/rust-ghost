@@ -8,6 +8,9 @@ and versions follow the policy below.
 
 ### Added
 
+- The product CSV has the column Short Description, in the export and in the
+  import. Before, a product lost its short description when it was moved by CSV.
+  A file without the column leaves the text as it is.
 - Vuuut Explore, the public directory of sites made with Vuuut, is open:
   Settings → Sharing → Vuuut Explore lists a site there, and nothing is sent
   before that is switched on. Sites hosted on Vuuut Pro are listed by the
