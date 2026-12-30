@@ -1,0 +1,14 @@
+{
+  "name": "vuuut-theme-format",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "format": "node format.mjs"
+  },
+  "dependencies": {
+    "esbuild": "^0.28.0",
+    "postcss": "^8.5.0",
+    "postcss-selector-parser": "^7.1.0",
+    "prettier": "^3.10.0"
+  }
+}

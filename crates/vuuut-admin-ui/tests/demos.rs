@@ -377,7 +377,9 @@ async fn handbook_demo_fills_docs_and_updates_and_can_be_removed() {
     assert!(html.contains("/about-handbook/"));
     let (_, html) = page("/docs/publish-your-first-guide/").await;
     assert!(html.contains(r#"<p class="doc-num">1.3</p>"#), "{html}");
-    assert!(html.contains(r#"aria-current="page"><span class="num">1.3</span>"#));
+    // Read without its line breaks: how the template is laid out does not matter.
+    let row = html.split_whitespace().collect::<Vec<_>>().join(" ").replace("> <", "><");
+    assert!(row.contains(r#"aria-current="page"><span class="num">1.3</span>"#));
     assert!(html.contains("/docs/publish-your-first-guide/feedback/"));
     let (_, html) = page("/docs/plan-your-handbook/").await;
     assert!(html.contains("<table"), "the Markdown was read");

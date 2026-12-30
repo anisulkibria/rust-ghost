@@ -90,7 +90,7 @@ async fn site(state: &vuuut_api::AppState, method: &str, uri: &str, form: Option
 async fn page(state: &vuuut_api::AppState, uri: &str) -> String {
     let r = site(state, "GET", uri, None).await;
     assert_eq!(r.status, StatusCode::OK, "{uri}");
-    r.body
+    crate::on_one_line(&r.body)
 }
 
 #[tokio::test]

@@ -1,15 +1,15 @@
 {{!< default}}
 {{#tag}}
-<section class="ws-archive ws-outer{{#if feature_image}} has-image{{/if}}">
+  <section class="ws-archive ws-outer{{#if feature_image}} has-image{{/if}}">
     <div class="ws-archive-grid ws-inner">
-    <div class="ws-archive-inner">
+      <div class="ws-archive-inner">
         <header class="ws-archive-head">
-            <h1 class="ws-article-title is-title">{{name}}</h1>
-            {{#if description}}<p class="ws-article-excerpt is-body">{{description}}</p>{{/if}}
+          <h1 class="ws-article-title is-title">{{name}}</h1>
+          {{#if description}}<p class="ws-article-excerpt is-body">{{description}}</p>{{/if}}
         </header>
         {{> "feature-image"}}
+      </div>
     </div>
-    </div>
-</section>
+  </section>
 {{/tag}}
 {{> "feed" paged=true}}

@@ -23,3 +23,10 @@ fn is_here(theme: &str) -> bool {
     }
     here
 }
+
+/// A page's HTML on one line, so a test does not depend on how the template
+/// is laid out: any run of spaces and line breaks is one space, and there is
+/// none between two tags.
+fn on_one_line(html: &str) -> String {
+    html.split_whitespace().collect::<Vec<_>>().join(" ").replace("> <", "><")
+}

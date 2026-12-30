@@ -1,14 +1,25 @@
-{{#if @site.members_enabled}}{{#unless @member}}
-<section class="ms-cta">
-<h2 class="ms-cta-title">Subscribe to {{@site.title}}</h2>
-<p>{{#if @site.description}}{{@site.description}}{{else}}Get the latest posts delivered right to your inbox.{{/if}}</p>
-<form class="ms-sub" data-members-form="subscribe">
-<div class="ms-inline-form">
-<label class="ms-sr" for="ms-cta-email">Your email address</label>
-<input id="ms-cta-email" data-members-email type="email" placeholder="Your email address" required autocomplete="email">
-<button class="ms-btn-pill" type="submit">Subscribe</button>
-</div>
-{{> "subscribe-notes"}}
-</form>
-</section>
-{{/unless}}{{/if}}
+{{#if @site.members_enabled}}
+  {{#unless @member}}
+    <section class="ms-cta">
+      <h2 class="ms-cta-title">Subscribe to {{@site.title}}</h2>
+      <p>
+        {{#if @site.description}}{{@site.description}}{{else}}Get the latest posts delivered right to your inbox.{{/if}}
+      </p>
+      <form class="ms-sub" data-members-form="subscribe">
+        <div class="ms-inline-form">
+          <label class="ms-sr" for="ms-cta-email">Your email address</label>
+          <input
+            id="ms-cta-email"
+            data-members-email
+            type="email"
+            placeholder="Your email address"
+            required
+            autocomplete="email"
+          >
+          <button class="ms-btn-pill" type="submit">Subscribe</button>
+        </div>
+        {{> "subscribe-notes"}}
+      </form>
+    </section>
+  {{/unless}}
+{{/if}}

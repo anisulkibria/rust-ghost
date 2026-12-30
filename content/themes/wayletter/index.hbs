@@ -1,5 +1,7 @@
 {{!< default}}
 <main id="main" class="ms-main ms-wrap">
-<header class="ms-page-head"><h1 class="ms-page-title">{{#if pagination.page}}Page {{pagination.page}}{{else}}Archive{{/if}}</h1></header>
-{{> "feed"}}
+  <header class="ms-page-head">
+    <h1 class="ms-page-title">{{#if pagination.page}}Page {{pagination.page}}{{else}}Archive{{/if}}</h1>
+  </header>
+  {{> "feed"}}
 </main>
