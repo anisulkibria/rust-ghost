@@ -184,7 +184,9 @@ pub fn parse(text: &str, currency: &str) -> Result<Parsed, String> {
                     handle: handle.clone(),
                     title: if title.is_empty() { handle.replace('-', " ") } else { title },
                     body_html: get("body (html)"),
-                    excerpt: col.contains_key("short description").then(|| rules::clean(&get("short description"), 500)),
+                    excerpt: col
+                        .contains_key("short description")
+                        .then(|| rules::clean(&get("short description"), 500)),
                     vendor: rules::clean(&get("vendor"), 120),
                     product_type: rules::clean(
                         &{
