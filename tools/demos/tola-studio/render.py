@@ -37,6 +37,9 @@ def jobs():
         o, deep = cat.BY[h], mix(DEEP[h], '6b665c', .22)
         stone = dict(kind='slab', w=92, d=60, h=14, color=deep)
         add(f'hero/{h}', [stone, dict(kind='slab', w=52, d=44, h=9, color=deep, y=14, z=-4), bottle(o, y=23, z=-2, ry=.26)], ground=deep, w=960, h=1240, cam=[0, 96, 440], at=[0, 58, 0], exposure=.8, key=[-190, 250, -90])
+    # the right half of the wide hero: room on the left for the words and above for the header
+    for h, g, turn in (('taif-rose', '#6b3530', .26), ('sylhet-oud', '#3f3028', .26), ('jasmine', '#424a29', .26)):
+        add(f'duo/{h}', [dict(kind='disc', R=54, h=16, color=g), bottle(cat.BY[h], y=16, ry=turn)], ground=g, w=1400, h=1400, cam=[-25, 96, 500], at=[-20, 55, 0], exposure=.8, key=[-190, 250, -90], max=150)
     moss, green = '#8b8f74', '#24352a'
     B = cat.BY
     add('products/layering-pair', [bottle(B['taif-rose'], x=-17, z=-3, ry=.2, k=.86), bottle(B['sandalwood'], x=20, z=5, ry=-.18, k=.86)], ground='#a9998c', cam=[0, 82, 400], at=[0, 32, 0])

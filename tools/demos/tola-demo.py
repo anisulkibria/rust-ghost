@@ -27,6 +27,7 @@ PHOTO = {
     'vetiver': '1662545112071-8bb57931c20a', 'linen': '1734786165046-40caffb38a9a', 'berries': '1723580892175-2e267106c089', 'earth': '1606444695047-06a24fdb6f67', 'orange': '1651057280467-6fb1f9001c78',
     'orange2': '1765962740388-2e62760faac8', 'resin': '1636396279298-021f7ec515e3', 'resin2': '1681390366409-b9e688f3f07c', 'amber': '1631624406592-f599694e6b2c', 'sandal': '1615195695780-bb72bdeda718',
     'wood': '1702001145743-094b0b7ead51', 'spices': '1737315549269-7d70ea1ffbf9', 'cinnamon': '1652209828037-476c316dffe3', 'driedrose': '1603963397389-4b66038aea7c', 'cardamom': '1560766025-f523cb2a1316',
+    'bowl': '1762328832872-ae056d75ed75', 'smokedark': '1627769916472-3e8e3efa6dfb',
     'hand': '1763558049571-a6d12a85472e', 'dates': '1648288718348-4b6d53755716', 'smoke': '1599285062038-950c5e0b672a', 'sylhet': '1706444326115-6a659b5cfda5', 'mount': '1705428193181-0cea0bf8e814',
     'jars': '1768139728511-c61d818d3b34', 'clay': '1662844681461-8c16d05b0582', 'rosefield': '1621151323006-8d1ac4591cce', 'rosepink': '1596172176144-bc5cc1aaf38c', 'buds': '1668424787526-ef58131a886d', 'bark': '1550086546-2f44adc87ecd',
 }
@@ -42,6 +43,7 @@ S = lambda name: f'{A}scenes/{name}.webp'
 HEAD = ['Handle', 'Title', 'Body (HTML)', 'Vendor', 'Type', 'Tags', 'Published', 'Option1 Name', 'Option1 Value', 'Variant SKU', 'Variant Inventory Tracker', 'Variant Inventory Qty', 'Variant Inventory Policy', 'Variant Price', 'Variant Compare At Price', 'Variant Requires Shipping', 'Image Src', 'Image Position', 'Variant Image', 'Status', 'Short Description']
 BEST = ['taif-rose', 'sylhet-oud', 'white-musk', 'amber', 'jasmine', 'saffron', 'vetiver', 'first-rain', 'rose-and-oud', 'frankincense', 'black-musk', 'cardamom']
 NEW = ['first-rain', 'cardamom', 'date-and-honey']
+FIRST = ['white-musk', 'sandalwood', 'orange-blossom', 'amber']  # easy to like, for a first bottle
 
 
 def products(path):
@@ -64,7 +66,7 @@ def products(path):
     for n, o in enumerate(order):
         h, (a, b, c) = o['handle'], o['prices']
         body = f'<p>{o["text"]}</p><p>Perfume oil without alcohol. {"Distilled from one plant" if o["sort"] == "Single note" else "A blend of natural oils and resins"}, bottled by hand.</p>'
-        tags = ['oil', o['family'].lower()] + (['bestseller'] if h in BEST else []) + (['new'] if h in NEW else []) + [f'{k}:{o[v]}' for k, v in (('arabic', 'arabic'), ('family', 'family'), ('sort', 'sort'), ('oil', 'oil'), ('top', 'top'), ('heart', 'heart'), ('base', 'base'), ('lasts', 'lasts'), ('trail', 'trail'), ('when', 'when'), ('with', 'with'))]
+        tags = ['oil', o['family'].lower()] + (['bestseller'] if h in BEST else []) + (['new'] if h in NEW else []) + (['first-oils'] if h in FIRST else []) + [f'{k}:{o[v]}' for k, v in (('arabic', 'arabic'), ('family', 'family'), ('sort', 'sort'), ('oil', 'oil'), ('top', 'top'), ('heart', 'heart'), ('base', 'base'), ('lasts', 'lasts'), ('trail', 'trail'), ('when', 'when'), ('with', 'with'))]
         stock = lambda i: 0 if (h, i) == ('shamama', 2) else 4 if (h, i) == ('sylhet-oud', 2) else 24 + (n * 13 + i * 7) % 60
         sizes = [('3 ml', a, stock(0), P(h, '-roll')), ('6 ml', b, stock(1), P(h)), ('12 ml', c, stock(2), P(h)), ('1 ml', 9 if a > 40 else 6, stock(3), P(h))]
         put(h, o['title'], body, 'Perfume oil', tags, 'Size', sizes, [P(h), P(h, '-roll'), P(h, '-sizes'), photo(SECOND[h], 1000, 1250)], o['line'])
@@ -127,6 +129,11 @@ NOTES = [
     ('Vetiver', 'The root of a tall grass. Cool, dry and a little smoky.', photo('vetiver', 400, 300), 'vetiver'),
     ('White musk', 'A plant-based musk that smells of clean skin and fresh linen.', photo('linen', 400, 300), 'white-musk'),
 ]
+SLIDES = [
+    ('Roses from Taif,', 'picked before sunrise', 'A fresh, slightly peppery rose from the mountains above Taif.', photo('bowl', 1400, 1400), 'A hand holding a bowl of rose petals', 'taif-rose'),
+    ('Oud from Sylhet,', 'distilled for days', 'Deep and warm, with leather and a little smoke. It lasts for twelve hours.', photo('smokedark', 1400, 1400), 'Smoke rising in a dark room', 'sylhet-oud'),
+    ('Jasmine flowers', 'that open at night', 'Full and sweet, with a little green at the start.', photo('jasmine', 1400, 1400), 'White jasmine flowers', 'jasmine'),
+]
 FAQ = [
     ('What is the difference between attar and perfume?', 'Most perfumes are scent dissolved in alcohol. Attar is pure perfume oil without alcohol. It is applied as a drop, stays closer to the skin and usually lasts longer.'),
     ('Which size should I choose?', 'One drop a day is enough. A bottle of 3 ml lasts about two months, 6 ml about four months and 12 ml, which is one tola, about eight months.'),
@@ -158,7 +165,10 @@ def main():
 
     # the homepage
     page('Perfume oils by the tola', 'bottles', 'Perfume oils without alcohol, made from flowers, woods and resins.', tags=['#hero'], bottle_rows=[f'{h} | {A}hero/{h}.webp' for h in cat.HERO])
-    page('What is a tola?', 'what-is-a-tola', 'A tola is the traditional measure for attar, a little less than twelve milliliters. We fill our oils by the tola, by the half and by the quarter. They contain no alcohol, so the scent stays close to the skin and lasts for most of the day.', tags=['#statement'], image=S('open'), alt='An open glass bottle with its stopper beside it')
+    say = 'A tola is the traditional measure for attar, a little less than twelve milliliters. We fill our oils by the tola, by the half and by the quarter. They contain no alcohol, so the scent stays close to the skin and lasts for most of the day.'
+    page('What is a tola?', 'what-is-a-tola', say, [('p', say), ('p', 'One drop on each wrist is enough. If attar is new to you, begin with a soft oil and a bottle of 3 ml, which lasts for about two months.')], tags=['#statement'], image=S('open'), alt='An open glass bottle with its stopper beside it', say_line='Perfume oil without alcohol, worn close to the skin and measured by the tola.', say_link='/how-to-wear/', say_label='How to wear attar', say_collection='first-oils')
+    for i, (title, second, ex, pic, alt, h) in enumerate(SLIDES):
+        page(title, 'slide-' + h, ex, tags=['#slide'], image=pic, alt=alt, ago=90 - i, slide_second=second, slide_photo=f'{A}duo/{h}.webp', slide_link=f'/shop/products/{h}/', slide_label='Shop ' + cat.BY[h]['title'])
     page('Nadia Rahman', 'from-the-founder', 'In the morning you smell the flower. In the evening you smell the wood it was distilled into.', tags=['#quote'], image=photo('smoke', 1600, 1230), alt='Resin burning in a bowl', quote_role='founder and perfumer', quote_photo=photo('sandal', 1000, 625))
     page('The roses are picked before sunrise', 'before-sunrise', 'A morning in the hills above Taif.', tags=['#wide'], image=photo('mount', 2400, 1500), alt='Mountains in the first light of the day', wide_link='/our-craft/', wide_label='How we make our oils')
     for i, (title, slug, ex, pic, alt) in enumerate(STEPS):
@@ -195,7 +205,7 @@ def main():
         'tools': [], 'theme_settings': {},
         'collections': [coll('scents', 'All perfume oils', 'Sixteen perfume oils without alcohol, in 3, 6 and 12 ml.', S('bottles'), tag='oil')]
         + [coll(h, t, d + '.', photo(p, 1000, 704), 'scents') for h, t, d, p in fam]
-        + [coll('bestsellers', 'Bestsellers', 'The oils that our customers order most often.', P('taif-rose', '-sizes'), tag='bestseller'), coll('new', 'New oils', 'Our latest oils.', P('first-rain', '-sizes')), coll('sets', 'Sets and gifts', 'Oils that belong together.', P('gift-box')), coll('incense', 'Incense', 'Oud chips, bakhoor and burners.', photo('smoke', 1000, 704)), coll('care', 'Care and accessories', 'Rose water and empty vials.', P('rose-water'))],
+        + [coll('bestsellers', 'Bestsellers', 'The oils that our customers order most often.', P('taif-rose', '-sizes'), tag='bestseller'), coll('new', 'New oils', 'Our latest oils.', P('first-rain', '-sizes')), coll('first-oils', 'Oils to begin with', 'Soft oils that are easy to like.', P('sandalwood', '-sizes')), coll('sets', 'Sets and gifts', 'Oils that belong together.', P('gift-box')), coll('incense', 'Incense', 'Oud chips, bakhoor and burners.', photo('smoke', 1000, 704)), coll('care', 'Care and accessories', 'Rose water and empty vials.', P('rose-water'))],
         'mega_menus': [{'name': 'Tola menu', 'primary': True, 'data': {
             'settings': {'look': 'classic', 'width': 'full', 'max_width': 1600, 'radius': 0, 'shadow': 'none', 'top_hover': 'none', 'animation': 'fade', 'breakpoint': 1080, 'gap': 32},
             'items': [
@@ -236,6 +246,8 @@ def main():
     line = 'One per line, the parts separated by |.'
     groups = [
         group('Bottles (Tola)', 'The bottles in the name on the homepage. For the page /bottles/, tagged #hero. The excerpt is the sentence below.', 'hash-hero', [field('bottle_rows', 'Bottles', 'list', 'taif-rose | https://…/picture.jpg', 'The handle of a product, then its picture (4:5).')]),
+        group('Photos (Tola)', 'One slide of the hero with photos. For pages tagged #slide. The title is the first line and the feature image the picture on the left.', 'hash-slide', [field('slide_second', 'Second line, in italics', example='picked before sunrise'), field('slide_photo', 'Picture on the right', 'image'), field('slide_link', 'Link', example='/shop/products/taif-rose/'), field('slide_label', 'Words of the button', example='Shop Taif Rose')]),
+        group('Statement (Tola)', 'For the page tagged #statement, when the theme setting shows products below the hero.', 'hash-statement', [field('say_line', 'Large sentence', example='Perfume oil without alcohol, worn close to the skin.', help='Empty shows the title.'), field('say_link', 'Link', example='/how-to-wear/'), field('say_label', 'Words of the link', example='How to wear attar'), field('say_collection', 'Collection', example='bestsellers', help='The handle of the collection whose first four products are shown.')]),
         group('Quote (Tola)', 'For the page tagged #quote. The title is the name, the excerpt the quote and the feature image the large picture.', 'hash-quote', [field('quote_role', 'Role', example='founder and perfumer'), field('quote_photo', 'Second picture', 'image')]),
         group('Wide photo (Tola)', 'For the page tagged #wide. The title is the large text on the feature image.', 'hash-wide', [field('wide_link', 'Link', example='/our-craft/'), field('wide_label', 'Words of the link', example='How we make our oils')]),
         group('Discovery set (Tola)', 'For the page /discovery-set/, tagged #samples.', 'hash-samples', [field('set_headline', 'Headline on the homepage', 'list', 'Try five oils', 'Two lines. The feature image stands between them.')]),
