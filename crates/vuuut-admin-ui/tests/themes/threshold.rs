@@ -116,7 +116,7 @@ async fn the_catalogue_renders_through_threshold() {
     assert!(home.contains(r#"class="card-price">$"#), "cards with prices");
     assert!(home.contains(r#"class="type tint-"#), "types from {{#get \"property_types\"}}");
     assert!(home.contains(r#"class="index-name">Portland<"#), "places from {{#get \"property_cities\"}}");
-    assert!(home.contains(r#"class="sell-agent""#), "agents from {{#get \"agents\"}}");
+    assert!(home.contains(r#"class="sell-agent" href="/agent/"#), "agents from {{#get \"agents\"}}, at the top");
     assert!(home.contains(r#"<option value="house">House</option>"#), "the finder's types");
 
     // The catalogue, through properties/index.hbs, with Vuuut's search and map hooks.
@@ -146,8 +146,8 @@ async fn the_catalogue_renders_through_threshold() {
     assert!(one.contains(r#"class="facts""#) && one.contains("bedrooms"), "the spec strip");
 
     // Agents.
-    assert!(page(&state, "/properties/agents/").await.contains(r#"class="agent-card""#));
-    let agent = page(&state, "/properties/agent/claire-donovan/").await;
+    assert!(page(&state, "/agents/").await.contains(r#"class="agent-card""#));
+    let agent = page(&state, "/agent/claire-donovan/").await;
     assert!(agent.contains("agent-hero") && agent.contains("Claire Donovan"));
 
     // IDX lead capture: past the limit (this visitor has seen 5 listings,

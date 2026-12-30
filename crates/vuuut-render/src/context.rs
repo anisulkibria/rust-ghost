@@ -315,18 +315,22 @@ pub fn build_site_for_page(
     // has to be on the data rather than applied by the helper, or the second
     // form links outside the install.
     // Sub-menus (`children`) get the same treatment, at every level.
-    fn prefix_menu(items: &[Value]) -> Vec<Value> {
+    //
+    // A link to an app's page goes where that page is now: menus keep the
+    // address they were typed with, or came with in a demo.
+    let links = vuuut_core::top_pages::Links::read(|k| settings.get_str(k));
+    fn prefix_menu(items: &[Value], links: &vuuut_core::top_pages::Links) -> Vec<Value> {
         items
             .iter()
             .map(|item| match item {
                 Value::Object(o) => {
                     let mut o = o.clone();
                     if let Some(Value::String(url)) = o.get("url") {
-                        let public = vuuut_core::url::base(url);
+                        let public = vuuut_core::url::base(&links.now(url));
                         o.insert("url".into(), json!(public));
                     }
                     if let Some(Value::Array(kids)) = o.get("children") {
-                        let kids = prefix_menu(kids);
+                        let kids = prefix_menu(kids, links);
                         o.insert("children".into(), Value::Array(kids));
                     }
                     Value::Object(o)
@@ -337,7 +341,7 @@ pub fn build_site_for_page(
     }
     for key in ["navigation", "secondary_navigation"] {
         if let Some(Value::Array(items)) = m.get(key) {
-            let prefixed = prefix_menu(items);
+            let prefixed = prefix_menu(items, &links);
             m.insert(key.to_string(), Value::Array(prefixed));
         }
     }
@@ -346,7 +350,7 @@ pub fn build_site_for_page(
     // `{{navigation type="footer-links"}}` draws.
     let extra = vuuut_core::menus::nav::extra_menus(settings.get("navigation_extra").as_ref());
     let menus: Map<String, Value> =
-        extra.into_iter().map(|menu| (menu.slug, Value::Array(prefix_menu(&menu.items)))).collect();
+        extra.into_iter().map(|menu| (menu.slug, Value::Array(prefix_menu(&menu.items, &links)))).collect();
     m.insert("menus".into(), Value::Object(menus));
     // Tools → Navigations & Menus: the mega menu drawn in place of the
     // primary menu, by handle. `{{navigation}}` leaves a placeholder for it

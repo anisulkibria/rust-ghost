@@ -103,6 +103,12 @@ impl Default for Settings {
 }
 
 impl Settings {
+    /// Whether the owner keeps this address out of the cache.
+    pub fn excludes(&self, path: &str) -> bool {
+        let readable = crate::url::decode_path(path);
+        self.exclude.iter().any(|e| readable.starts_with(&crate::url::decode_path(e)))
+    }
+
     pub fn read(get: impl Fn(&str) -> Option<String>) -> Settings {
         let flag = |k: &str| matches!(get(k).as_deref().map(str::trim), Some("true") | Some("1"));
         let num = |k: &str| get(k).and_then(|v| v.trim().trim_matches('"').parse::<i64>().ok());
@@ -299,8 +305,7 @@ pub fn request_key(
     if system(path) {
         return Err(Bypass::System);
     }
-    let readable = crate::url::decode_path(path);
-    if s.exclude.iter().any(|e| readable.starts_with(&crate::url::decode_path(e))) {
+    if s.excludes(path) {
         return Err(Bypass::Excluded);
     }
     let personal = cookie_header.split(';').filter_map(|c| c.split_once('=')).any(|(name, _)| {

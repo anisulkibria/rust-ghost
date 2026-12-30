@@ -126,12 +126,19 @@ impl PartOptions {
 
     /// Whether a header, footer or popup applies to this path.
     pub fn applies_to_path(&self, path: &str) -> bool {
-        if self.exclude.iter().any(|p| path_matches(p, path)) {
+        self.applies_to_page(&[path])
+    }
+
+    /// The same for a page of an app, which goes by the address a visitor
+    /// asks for (`/contact/`) and by the app's own (`/portfolio/contact/`).
+    pub fn applies_to_page(&self, addresses: &[&str]) -> bool {
+        let named = |list: &[String]| list.iter().any(|p| addresses.iter().any(|a| path_matches(p, a)));
+        if named(&self.exclude) {
             return false;
         }
         match self.include.as_str() {
-            "home" => path == "/" || path.is_empty(),
-            "paths" => self.paths.iter().any(|p| path_matches(p, path)),
+            "home" => addresses.iter().any(|a| *a == "/" || a.is_empty()),
+            "paths" => named(&self.paths),
             _ => true,
         }
     }
@@ -233,6 +240,8 @@ mod tests {
         assert!(o.applies_to_path("/about"));
         assert!(!o.applies_to_path("/blog/secret/"));
         assert!(!o.applies_to_path("/contact/"));
+        assert!(o.applies_to_page(&["/about/", "/portfolio/about/"]));
+        assert!(!o.applies_to_page(&["/about/", "/blog/secret/"]));
         let home = PartOptions::from_value(&json!({"include": "home"}));
         assert!(home.applies_to_path("/") && !home.applies_to_path("/x/"));
         let single = PartOptions::from_value(&json!({"post_types": "post", "tags": "news, x y"}));

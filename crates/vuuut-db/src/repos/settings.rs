@@ -1,5 +1,7 @@
 //! Settings repository rows (cache lives in settings_cache.rs).
 use crate::Db;
+use std::collections::HashMap;
+use std::sync::{Arc, LazyLock, RwLock};
 use vuuut_core::{dates, ids, models::Setting, Result};
 
 pub async fn all(pool: &Db) -> Result<Vec<Setting>> {
@@ -27,6 +29,30 @@ pub async fn all(pool: &Db) -> Result<Vec<Setting>> {
             updated_at: None,
         })
         .collect())
+}
+
+type Taken = HashMap<usize, (Arc<sqlx::any::AnyConnectOptions>, String)>;
+
+/// Which addresses at the top of each site are taken, by database: a theme's
+/// `{{#get}}` has the database and not the site's settings cache. The options
+/// are kept, so that no other database is ever at the same place in memory.
+static TAKEN: LazyLock<RwLock<Taken>> = LazyLock::new(Default::default);
+
+/// Remember it for [`values`]. See [`vuuut_core::top_pages`].
+pub fn note_taken_addresses(pool: &Db, taken: &str) {
+    let options = pool.connect_options();
+    let at = Arc::as_ptr(&options) as usize;
+    TAKEN.write().unwrap_or_else(|e| e.into_inner()).insert(at, (options, taken.into()));
+}
+
+/// Every setting by its key, as the apps' `Settings::read` wants them.
+pub async fn values(pool: &Db) -> Result<HashMap<String, String>> {
+    let mut out: HashMap<String, String> = all(pool).await?.into_iter().map(|s| (s.key, s.value)).collect();
+    let at = Arc::as_ptr(&pool.connect_options()) as usize;
+    if let Some((_, taken)) = TAKEN.read().unwrap_or_else(|e| e.into_inner()).get(&at) {
+        out.insert(vuuut_core::top_pages::TAKEN.into(), taken.clone());
+    }
+    Ok(out)
 }
 
 /// Write one setting, creating its row if it has none. Routed to the table

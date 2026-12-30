@@ -25,6 +25,7 @@
 //! call these functions, so they cannot disagree.
 
 use crate::directory::{clean, clean_phone, clean_text, is_email, parse_price, safe_image, safe_url, slugify};
+use crate::top_pages::Top;
 
 // ---------------------------------------------------------------------------
 // settings
@@ -44,9 +45,13 @@ pub const SETTING_TERM: &str = "properties_mortgage_term";
 pub const SETTING_DEPOSIT: &str = "properties_mortgage_deposit";
 pub const SETTING_SHOW_SOLD: &str = "properties_show_sold";
 pub const SETTING_BASE_PATH: &str = "properties_base_path";
+pub const SETTING_TOP_PAGES: &str = "properties_top_pages";
 
 pub const DEFAULT_TITLE: &str = "Properties";
 pub const DEFAULT_BASE: &str = "properties";
+/// The agency's people, rather than its properties.
+pub const TOP_PAGES: crate::top_pages::Pages =
+    crate::top_pages::Pages { enabled: SETTING_ENABLED, setting: SETTING_TOP_PAGES, list: &["agents", "agent/*"] };
 pub const DEFAULT_PER_PAGE: i64 = 12;
 /// The catalogue's own addresses; never a property's slug.
 pub const RESERVED_SLUGS: &[&str] =
@@ -65,17 +70,20 @@ pub const MIN_FILL_MS: i64 = 3_000;
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Paths {
     pub base: String,
+    /// The agents, outside the base.
+    pub top: Top,
 }
 
 impl Default for Paths {
     fn default() -> Self {
-        Paths { base: DEFAULT_BASE.into() }
+        Paths { base: DEFAULT_BASE.into(), top: Top::default() }
     }
 }
 
 impl Paths {
     pub fn read(get: impl Fn(&str) -> Option<String>) -> Self {
-        Self::new(get(SETTING_BASE_PATH).unwrap_or_default().trim_matches('"')).unwrap_or_default()
+        let base = Self::new(get(SETTING_BASE_PATH).unwrap_or_default().trim_matches('"')).unwrap_or_default().base;
+        Paths { base, top: Top::read(&TOP_PAGES, get) }
     }
 
     /// One to three lowercase segments, outside the other tools' roots.
@@ -88,11 +96,14 @@ impl Paths {
         if matches!(first, "shop" | "directory" | "courses" | "book") {
             return None;
         }
-        Some(Paths { base: clean })
+        Some(Paths { base: clean, top: Top::default() })
     }
 
     /// `/properties/x/` → the address the visitor sees.
     pub fn public_path(&self, internal: &str) -> String {
+        if let Some(address) = internal.strip_prefix("/properties/").and_then(|tail| self.top.address(tail)) {
+            return address;
+        }
         if self.base == DEFAULT_BASE {
             return internal.into();
         }
@@ -105,6 +116,9 @@ impl Paths {
 
     /// A public address → the internal one, when it is inside the catalogue.
     pub fn internal_path(&self, public: &str) -> Option<String> {
+        if let Some(page) = self.top.page(public) {
+            return Some(format!("/properties/{page}"));
+        }
         if self.base == DEFAULT_BASE {
             return None;
         }

@@ -13,6 +13,7 @@
 //! Untrusted structures (options, collection rules, addresses, cart lines)
 //! are rebuilt from scratch with bounds rather than stored as sent.
 
+use crate::top_pages::Top;
 use serde::{Deserialize, Serialize};
 
 // ---------------------------------------------------------------------------
@@ -60,6 +61,8 @@ pub struct Settings {
     /// The word under the store for its collections: `collections` gives
     /// `/shop/collections/summer/`, `categories` gives `/shop/categories/summer/`.
     pub collections_path: String,
+    /// The policies, outside the store's folder.
+    pub top_pages: Top,
 }
 
 pub const DEFAULT_PER_PAGE: i64 = 10;
@@ -80,6 +83,7 @@ impl Settings {
                     .filter(|c| CURRENCIES.contains(&c.as_str()))
             })
             .unwrap_or_else(|| "USD".into());
+        let paths = Paths::read(&get);
         Settings {
             enabled: flag("ecom_enabled", false),
             store_name: text("ecom_store_name", 80),
@@ -103,13 +107,10 @@ impl Settings {
             require_phone: flag("ecom_require_phone", false),
             policy_refund: clean_multiline(&get("ecom_policy_refund").unwrap_or_default(), 4_000),
             policy_shipping: clean_multiline(&get("ecom_policy_shipping").unwrap_or_default(), 4_000),
-            base_path: get("ecom_base_path").and_then(|p| clean_path(&p)).unwrap_or_else(|| DEFAULT_BASE.into()),
-            product_path: get("ecom_product_path")
-                .and_then(|p| clean_path(&p))
-                .unwrap_or_else(|| DEFAULT_PRODUCT_PATH.into()),
-            collections_path: get("ecom_collections_path")
-                .and_then(|p| clean_collections_path(&p))
-                .unwrap_or_else(|| DEFAULT_COLLECTIONS_PATH.into()),
+            base_path: paths.base,
+            product_path: paths.product,
+            collections_path: paths.collections,
+            top_pages: paths.top,
         }
     }
 
@@ -1184,6 +1185,10 @@ pub const CARRIERS: &[&str] = &["UPS", "USPS", "FedEx", "DHL", "Royal Mail", "Ca
 pub const DEFAULT_BASE: &str = "shop";
 pub const DEFAULT_PRODUCT_PATH: &str = "shop/products";
 pub const DEFAULT_COLLECTIONS_PATH: &str = "collections";
+pub const SETTING_TOP_PAGES: &str = "ecom_top_pages";
+/// The shipping and refund policies.
+pub const TOP_PAGES: crate::top_pages::Pages =
+    crate::top_pages::Pages { enabled: "ecom_enabled", setting: SETTING_TOP_PAGES, list: &["policies/*"] };
 
 /// The collections word as typed (`Categories`, `/ranges/`) cleaned to one
 /// segment of `a-z 0-9 -`, or `None` when it is empty, more than one part,
@@ -1270,6 +1275,7 @@ pub struct Paths {
     pub base: String,
     pub product: String,
     pub collections: String,
+    pub top: Top,
 }
 
 impl Default for Paths {
@@ -1278,13 +1284,31 @@ impl Default for Paths {
             base: DEFAULT_BASE.into(),
             product: DEFAULT_PRODUCT_PATH.into(),
             collections: DEFAULT_COLLECTIONS_PATH.into(),
+            top: Top::default(),
         }
     }
 }
 
 impl Paths {
+    pub fn read(get: impl Fn(&str) -> Option<String>) -> Paths {
+        let usual = Paths::default();
+        Paths {
+            base: get("ecom_base_path").and_then(|p| clean_path(&p)).unwrap_or(usual.base),
+            product: get("ecom_product_path").and_then(|p| clean_path(&p)).unwrap_or(usual.product),
+            collections: get("ecom_collections_path")
+                .and_then(|p| clean_collections_path(&p))
+                .unwrap_or(usual.collections),
+            top: Top::read(&TOP_PAGES, get),
+        }
+    }
+
     pub fn from_settings(s: &Settings) -> Paths {
-        Paths { base: s.base_path.clone(), product: s.product_path.clone(), collections: s.collections_path.clone() }
+        Paths {
+            base: s.base_path.clone(),
+            product: s.product_path.clone(),
+            collections: s.collections_path.clone(),
+            top: s.top_pages.clone(),
+        }
     }
 
     pub fn is_default(&self) -> bool {
@@ -1297,7 +1321,9 @@ impl Paths {
             Some(i) => internal.split_at(i),
             None => (internal, ""),
         };
-        let mapped = if let Some(tail) = path.strip_prefix("/shop/products/") {
+        let mapped = if let Some(address) = path.strip_prefix("/shop/").and_then(|tail| self.top.address(tail)) {
+            address
+        } else if let Some(tail) = path.strip_prefix("/shop/products/") {
             format!("/{}/{tail}", self.product)
         } else if let Some(tail) = path.strip_prefix("/shop/collections/") {
             format!("/{}/{}/{tail}", self.base, self.collections)
@@ -1327,6 +1353,9 @@ impl Paths {
     /// store's. Products are tried first, for a single handle segment that
     /// is not one of the store's own words.
     pub fn internal_path(&self, public: &str) -> Option<String> {
+        if let Some(page) = self.top.page(public) {
+            return Some(format!("/shop/{page}"));
+        }
         let prefix = format!("/{}/", self.product);
         if let Some(tail) = public.strip_prefix(&prefix) {
             let mut parts = tail.splitn(2, '/');
@@ -1729,7 +1758,12 @@ mod tests {
         assert_eq!(t.internal_path("/themes/downloads/a/b/"), Some("/shop/downloads/a/b/".into()));
         assert_eq!(t.internal_path("/about/"), None);
         // The collections word renamed: new addresses, the old ones moved.
-        let c = Paths { base: "themes".into(), product: "themes".into(), collections: "categories".into() };
+        let c = Paths {
+            base: "themes".into(),
+            product: "themes".into(),
+            collections: "categories".into(),
+            ..Paths::default()
+        };
         assert_eq!(c.public_path("/shop/collections/free/?page=2"), "/themes/categories/free/?page=2");
         assert_eq!(c.public_path("/shop/collections/"), "/themes/categories/");
         assert_eq!(c.internal_path("/themes/categories/free/"), Some("/shop/collections/free/".into()));

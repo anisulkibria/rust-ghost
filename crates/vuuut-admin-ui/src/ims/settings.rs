@@ -139,10 +139,10 @@ pub(crate) async fn ims_settings_page(
 {tagline}{about}<div class="wf-two">{est}{accr}</div>{addr}<div class="wf-two">{phone}{email}</div><div class="wf-two">{logo}{cover}</div></div>
 <div class="section">{head_l}'s message</div><div class="card padded"><div class="wf-two">{hname}{htitle}</div>{hphoto}{hmsg}</div>
 <div class="section">The website</div><div class="card rows">
-{enabled}{admissions}{results}{portal}{staff}{applicant}</div>
+{enabled}{admissions}{results}{portal}{staff}{applicant}{top}</div>
 <div class="card padded" style="margin-top:12px"><label class="ec-urlfield"><span class="ec-urlfield-label">Address</span>
-<span class="ec-urlfield-box"><span class="ec-urlfield-site">{site}/</span><input name="{b_key}" value="{base}" placeholder="institute" maxlength="80" spellcheck="false" autocomplete="off"><span class="ec-urlfield-site">/programs/</span></span></label>
-<p class="muted" style="margin:8px 0 0">Home, {progs}, {depts}, faculty, notices, calendar, admissions, results and the portal all live under this address. “school”, “college” or “campus” all work.</p>
+<span class="ec-urlfield-box"><span class="ec-urlfield-site">{site}/</span><input name="{b_key}" value="{base}" placeholder="institute" maxlength="80" spellcheck="false" autocomplete="off"><span class="ec-urlfield-site">/</span></span></label>
+<p class="muted" style="margin:8px 0 0">The home page. Its {progs}, {depts}, faculty, calendar, admissions, results and portal are here too when “General pages at the top of the site” is off. “school”, “college” or “campus” all work.</p>
 <label class="field" style="margin-top:12px"><input name="{notify_key}" type="email" value="{notify}" maxlength="191" placeholder=" "><span>Send new applications to (blank: the site's staff email)</span></label></div>
 <div class="section">School week</div><div class="card padded"><p class="muted" style="margin:0 0 10px">Tick the days the {kind_l} is closed every week. The timetable, registers, the portal and the website follow it — {week}.</p><div class="ims-weekdays">{weekend}</div></div>
 <div class="section">Results</div><div class="card padded"><label class="field" style="max-width:220px"><input name="{pass_key}" type="number" min="1" max="100" value="{pass}"><span>Pass mark, % of a subject</span></label>
@@ -223,6 +223,7 @@ pub(crate) async fn ims_settings_page(
         site = esc(site.trim_end_matches('/')),
         b_key = rules::SETTING_BASE_PATH,
         base = esc(&s.paths.base),
+        top = crate::top_pages::row(&state, &rules::TOP_PAGES, &s.paths.base),
         progs = esc(&s.terms().programs.to_lowercase()),
         depts = esc(&s.terms().departments.to_lowercase()),
         notify_key = rules::SETTING_NOTIFY_EMAIL,
@@ -262,7 +263,8 @@ pub(crate) async fn ims_settings_save(
             "Enter an available address of up to three parts, using letters, numbers and dashes.",
         );
     };
-    if paths != current.paths && vuuut_core::admin_address::suffix(&paths.base, &state.admin_slug()).is_some() {
+    if paths.base != current.paths.base && vuuut_core::admin_address::suffix(&paths.base, &state.admin_slug()).is_some()
+    {
         return flash_to(SETTINGS, "error", "Choose an address outside the admin.");
     }
     for k in [rules::SETTING_EMAIL, rules::SETTING_NOTIFY_EMAIL] {
@@ -332,6 +334,10 @@ pub(crate) async fn ims_settings_save(
             serde_json::json!(vuuut_core::directory::clean_text(&get(rules::SETTING_HEAD_MESSAGE), 4000)),
         ),
         (rules::SETTING_BASE_PATH, serde_json::json!(paths.base)),
+        (
+            rules::SETTING_TOP_PAGES,
+            crate::top_pages::chosen(&state, &rules::TOP_PAGES, |k| f.iter().any(|(n, _)| n == k)),
+        ),
         (rules::SETTING_ADMISSIONS, serde_json::json!(flag(rules::SETTING_ADMISSIONS))),
         (rules::SETTING_RESULTS, serde_json::json!(flag(rules::SETTING_RESULTS))),
         (rules::SETTING_PORTAL, serde_json::json!(flag(rules::SETTING_PORTAL))),

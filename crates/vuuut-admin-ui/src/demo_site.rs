@@ -204,17 +204,9 @@ fn public_write_allowed(path: &str) -> bool {
         || path == "/vuuut"
         || path.starts_with("/ghost/")
         || path.starts_with("/.vuuut/")
-        || [
-            "/cart/add",
-            "/cart/update",
-            "/private",
-            "/unlock",
-            "/admissions/status",
-            "/institute/results",
-            "/ads/api/events",
-        ]
-        .iter()
-        .any(|end| path.ends_with(end))
+        || ["/cart/add", "/cart/update", "/private", "/unlock", "/admissions/status", "/results", "/ads/api/events"]
+            .iter()
+            .any(|end| path.ends_with(end))
 }
 
 /// The same promise on the public side of a demo.
@@ -375,8 +367,16 @@ mod tests {
     /// What a visitor writes would be on show in the open admin.
     #[test]
     fn the_site_itself_takes_nothing_in_but_a_cart() {
-        for path in ["/shop/cart/add/", "/store/cart/update/", "/private/", "/vuuut/signin/", "/.vuuut/platform/login"]
-        {
+        for path in [
+            "/shop/cart/add/",
+            "/store/cart/update/",
+            "/private/",
+            "/vuuut/signin/",
+            "/.vuuut/platform/login",
+            "/results/",
+            "/institute/results/",
+            "/admissions/status/",
+        ] {
             assert!(public_write_allowed(path), "{path} should work");
         }
         for path in [
@@ -386,6 +386,8 @@ mod tests {
             "/shop/downloads/signin/",
             "/forums/new/",
             "/portfolio/contact/",
+            "/contact/",
+            "/admissions/",
             "/jobs/x/apply/",
             "/support/api/messages/",
             "/webmentions/receive/",

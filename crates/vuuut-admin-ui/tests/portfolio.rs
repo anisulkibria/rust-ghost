@@ -395,10 +395,10 @@ async fn a_studio_portfolio_is_built_browsed_unlocked_and_enquired_about() {
         .contains("Confidential details"));
 
     // Services, about.
-    let svc = site(&f.state, "GET", "/work/services/brand-identity/", &[], None).await;
+    let svc = site(&f.state, "GET", "/services/brand-identity/", &[], None).await;
     assert!(svc.body.contains("From $18,000") || svc.body.contains("From $18000"), "{}", &svc.body[..0]);
     assert!(svc.body.contains("Guidelines"));
-    assert_eq!(site(&f.state, "GET", "/work/about/", &[], None).await.status, StatusCode::OK);
+    assert_eq!(site(&f.state, "GET", "/about/", &[], None).await.status, StatusCode::OK);
 
     // An enquiry.
     let t_old = (chrono::Utc::now().timestamp_millis() - 60_000).to_string();
@@ -413,11 +413,11 @@ async fn a_studio_portfolio_is_built_browsed_unlocked_and_enquired_about() {
     let mut bot = base.to_vec();
     bot.push(("website_url", "x"));
     bot.push(("t", &t_old));
-    site(&f.state, "POST", "/work/contact/", &[("origin", ORIGIN)], Some(&bot)).await;
+    site(&f.state, "POST", "/contact/", &[("origin", ORIGIN)], Some(&bot)).await;
     assert!(vuuut_db::repos::portfolio::enquiries(&f.state.db, None, 10).await.is_empty());
     let mut good = base.to_vec();
     good.push(("t", &t_old));
-    let sent = site(&f.state, "POST", "/work/contact/", &[("origin", ORIGIN)], Some(&good)).await;
+    let sent = site(&f.state, "POST", "/contact/", &[("origin", ORIGIN)], Some(&good)).await;
     assert!(sent.location.contains("sent=1"), "{}", sent.location);
     let enquiries = vuuut_db::repos::portfolio::enquiries(&f.state.db, None, 10).await;
     assert_eq!(enquiries.len(), 1);
@@ -430,13 +430,13 @@ async fn a_studio_portfolio_is_built_browsed_unlocked_and_enquired_about() {
     forged_budget.push(("budget", "$1,000,000"));
     forged_budget.retain(|(k, _)| *k != "email");
     forged_budget.push(("email", "other@example.test"));
-    site(&f.state, "POST", "/work/contact/", &[("origin", ORIGIN)], Some(&forged_budget)).await;
+    site(&f.state, "POST", "/contact/", &[("origin", ORIGIN)], Some(&forged_budget)).await;
     assert!(vuuut_db::repos::portfolio::enquiries(&f.state.db, None, 10)
         .await
         .iter()
         .all(|e| e.budget != "$1,000,000"));
     assert_eq!(
-        site(&f.state, "POST", "/work/contact/", &[("origin", "https://elsewhere.example")], Some(&good)).await.status,
+        site(&f.state, "POST", "/contact/", &[("origin", "https://elsewhere.example")], Some(&good)).await.status,
         StatusCode::FORBIDDEN
     );
 
@@ -486,7 +486,7 @@ async fn a_studio_portfolio_is_built_browsed_unlocked_and_enquired_about() {
         &[("name", "Typography"), ("group", "Design"), ("level", "90")],
     )
     .await;
-    let resume = site(&f.state, "GET", "/work/resume/", &[], None).await;
+    let resume = site(&f.state, "GET", "/resume/", &[], None).await;
     assert!(resume.body.contains("Gold, Brand Identity") && resume.body.contains("Typography"));
 
     // Theme data: {{#get "projects"}} never hands out a locked project's body.
@@ -520,13 +520,153 @@ async fn both_samples_load_and_every_page_renders() {
             home.body.contains(if kind == "studio" { "Harbour Lane" } else { "Lena Hart" })
                 || home.body.contains(if kind == "studio" { "independent brand" } else { "calm, useful software" })
         );
-        for uri in ["/portfolio/about/", "/portfolio/services/", "/portfolio/contact/"] {
+        for uri in ["/about/", "/services/", "/contact/"] {
             assert_eq!(site(&f.state, "GET", uri, &[], None).await.status, StatusCode::OK, "{kind} {uri}");
         }
         if kind == "personal" {
-            assert_eq!(site(&f.state, "GET", "/portfolio/resume/", &[], None).await.status, StatusCode::OK);
+            assert_eq!(site(&f.state, "GET", "/resume/", &[], None).await.status, StatusCode::OK);
         } else {
-            assert_eq!(site(&f.state, "GET", "/portfolio/team/iris-calder/", &[], None).await.status, StatusCode::OK);
+            assert_eq!(site(&f.state, "GET", "/team/iris-calder/", &[], None).await.status, StatusCode::OK);
         }
     }
+}
+
+async fn write_page(f: &Fixture, slug: &str) {
+    sqlx::query(
+        "INSERT INTO posts (id, uuid, title, slug, html, type, status, visibility, published_at, created_at, updated_at) \
+         VALUES (?, ?, 'My own page', ?, '<p>Written by hand</p>', 'page', 'published', 'public', \
+         '2026-12-01 00:00:00', '2026-12-01 00:00:00', '2026-12-01 00:00:00')",
+    )
+    .bind(vuuut_core::ids::new_id())
+    .bind(vuuut_core::ids::uuid_v4())
+    .bind(slug)
+    .execute(&f.state.db)
+    .await
+    .unwrap();
+    vuuut_db::content::touch();
+}
+
+/// `/about/` and `/contact/` are the site's, `/projects/x/` is a project.
+#[tokio::test]
+async fn general_pages_are_at_the_top_of_the_site() {
+    let f = fixture().await;
+    let cookie = f.session().await;
+    post(&f.state, "/portfolio/sample/", &cookie, &[("kind", "studio")]).await;
+    let save = |top: bool| {
+        let mut form = vec![
+            ("portfolio_enabled", "1"),
+            ("portfolio_mode", "studio"),
+            ("portfolio_enquiries", "1"),
+            ("portfolio_base_path", "projects"),
+            ("portfolio_top_pages_shown", "1"),
+        ];
+        form.extend(top.then_some(("portfolio_top_pages", "1")));
+        form
+    };
+    post(&f.state, "/portfolio/settings/", &cookie, &save(true)).await;
+    let visit = |uri: &'static str| site(&f.state, "GET", uri, &[], None);
+
+    // Every general page, and the way there from each address it had.
+    for (page, old) in [
+        ("/about/", "/projects/about/"),
+        ("/contact/", "/projects/contact/"),
+        ("/contact/", "/portfolio/contact/"),
+        ("/contact/", "/projects/contact"),
+        ("/services/", "/projects/services/"),
+        ("/resume/", "/projects/resume/"),
+        ("/team/iris-calder/", "/projects/team/iris-calder/"),
+    ] {
+        let there = visit(page).await;
+        assert_eq!(there.status, StatusCode::OK, "{page}");
+        assert!(there.body.contains(&format!(r#"rel="canonical" href="{ORIGIN}{page}""#)), "{page} names itself");
+        let moved = visit(old).await;
+        assert_eq!((moved.status, moved.location.as_str()), (StatusCode::PERMANENT_REDIRECT, page), "{old}");
+    }
+    assert_eq!(visit("/projects/contact/?project=x").await.location, "/contact/?project=x");
+    assert_eq!(visit("/contact").await.location, "/contact/");
+    // The projects, and the lists of them, stay where they are.
+    let work = visit("/projects/").await;
+    assert_eq!(work.status, StatusCode::OK);
+    assert!(work.body.contains(r#"href="/contact/""#) && work.body.contains(r#"href="/projects/"#));
+    assert!(!work.body.contains("/projects/contact/") && !work.body.contains("/portfolio/contact/"));
+    // And so does what a theme asks for on any page of the site.
+    let data = r#"{{#get "portfolio_services" as |s|}}{{#foreach s}}{{url}} {{/foreach}}{{/get}}
+        {{#get "team_members" as |t|}}{{#foreach t}}{{url}} {{/foreach}}{{/get}}
+        {{#get "projects" as |p|}}{{#foreach p}}{{url}} {{/foreach}}{{/get}}"#;
+    let mut hb = f.state.theme.read().await.hb.clone();
+    let links = tokio::task::spawn_blocking(move || {
+        hb.register_template_string("probe", data).unwrap();
+        hb.render("probe", &serde_json::json!({})).unwrap()
+    });
+    let links = links.await.unwrap();
+    assert!(links.contains("/team/iris-calder/") && links.contains("/projects/"), "{links}");
+    for wrong in ["/projects/team/", "/projects/services/", "/portfolio/"] {
+        assert!(!links.contains(wrong), "{wrong} in {links}");
+    }
+    // A form that was open since before still arrives.
+    let sent = site(&f.state, "POST", "/projects/contact/", &[("origin", ORIGIN)], Some(&[("name", "")])).await;
+    assert!(sent.location.starts_with("/contact/"), "{} {}", sent.status, sent.location);
+    // A menu made before the pages moved.
+    let menu =
+        serde_json::json!([{"label": "Hire me", "url": "/portfolio/contact/"}, {"label": "Work", "url": "/projects/"}]);
+    f.state.settings.set(&f.state.db, "navigation", &menu).await.unwrap();
+    let home = visit("/").await;
+    assert!(home.body.contains(r#"href="/contact/""#) || home.body.contains(&format!(r#"href="{ORIGIN}/contact/""#)));
+
+    // The About page a new site starts with is not in the way, but it is
+    // somebody's own once they have edited it. Then it keeps its address, and
+    // the app's goes back.
+    assert!(!visit("/about/").await.body.contains("great for telling readers"));
+    sqlx::query("UPDATE posts SET markdown = 'Written by hand', html = '<p>Written by hand</p>' WHERE slug = 'about'")
+        .execute(&f.state.db)
+        .await
+        .unwrap();
+    vuuut_db::content::touch();
+    assert!(visit("/about/").await.body.contains("Written by hand"));
+    let about = visit("/projects/about/").await;
+    assert!(about.status == StatusCode::OK && !about.body.contains("Written by hand"));
+    assert!(visit("/projects/").await.body.contains(r#"href="/projects/about/""#));
+    assert_eq!(visit("/contact/").await.status, StatusCode::OK);
+    // So does a list of the team above the members' own pages.
+    write_page(&f, "team").await;
+    assert!(visit("/team/").await.body.contains("Written by hand"));
+    assert_eq!(visit("/team/iris-calder/").await.status, StatusCode::OK);
+    let settings = get(&f.state, "/portfolio/settings/", &cookie).await;
+    assert!(settings.body.contains("already uses /about/, so that stays in /projects/"), "the screen says so");
+
+    // A redirect and another app's folder count as well.
+    let rules = "301:\n  /contact/: /projects/\n  /services/old/: /services/\n";
+    let rules = vuuut_routing::redirects::parse_redirects_yaml(rules).unwrap();
+    *f.state.redirects.write().await = Arc::new(rules);
+    assert!(visit("/contact/").await.location.ends_with("/projects/"));
+    assert_eq!(visit("/projects/contact/").await.status, StatusCode::OK);
+    assert!(visit("/services/old/").await.location.ends_with("/services/"));
+    let booking = [("booking_enabled", serde_json::json!(true)), ("booking_base_path", serde_json::json!("services"))];
+    f.state.settings.set_many(&f.state.db, &booking).await.unwrap();
+    assert_eq!(visit("/projects/services/").await.status, StatusCode::OK);
+
+    // Switched off, everything is in the folder.
+    post(&f.state, "/portfolio/settings/", &cookie, &save(false)).await;
+    assert_eq!(visit("/projects/resume/").await.status, StatusCode::OK);
+    assert_eq!(visit("/resume/").await.status, StatusCode::NOT_FOUND);
+    // And with the app off nothing is answered at the top.
+    f.state.settings.set(&f.state.db, "portfolio_top_pages", &serde_json::json!(true)).await.unwrap();
+    assert_eq!(visit("/resume/").await.status, StatusCode::OK);
+    f.state.settings.set(&f.state.db, "portfolio_enabled", &serde_json::json!(false)).await.unwrap();
+    assert_eq!(visit("/resume/").await.status, StatusCode::NOT_FOUND);
+}
+
+/// The top of `example.com` is another website's when this site only has the
+/// folders `/blog` and `/projects` of it.
+#[tokio::test]
+async fn in_another_website_every_page_stays_in_its_folder() {
+    let f = fixture().await;
+    let cookie = f.session().await;
+    post(&f.state, "/portfolio/sample/", &cookie, &[("kind", "studio")]).await;
+    assert_eq!(site(&f.state, "GET", "/contact/", &[], None).await.status, StatusCode::OK);
+    let moved = serde_json::json!({"apps": {"portfolio": "projects"}, "pages_on_top": false});
+    vuuut_api::folders::set(&f.state, &moved).await.unwrap();
+    assert_eq!(site(&f.state, "GET", "/contact/", &[], None).await.status, StatusCode::NOT_FOUND);
+    let page = site(&f.state, "GET", "/projects/contact/", &[], None).await;
+    assert!(page.status == StatusCode::OK && !page.body.contains(r#"href="/contact/""#));
 }

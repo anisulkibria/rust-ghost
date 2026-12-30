@@ -190,7 +190,14 @@ pub async fn page_cache(State(state): State<AppState>, req: Request, next: Next)
     let cookies = req.headers().get(header::COOKIE).and_then(|v| v.to_str().ok()).unwrap_or("").to_string();
     let if_none_match = req.headers().get(header::IF_NONE_MATCH).and_then(|v| v.to_str().ok()).map(str::to_string);
     let private = state.settings.get_bool("is_private");
-    let key = rules::request_key(&s, private, &method, &path, query.as_deref(), &cookies);
+    // Left out by the address visitors see, or by the app's own.
+    let key = rules::request_key(&s, private, &method, &path, query.as_deref(), &cookies).and_then(|k| {
+        if s.excludes(&crate::top_pages::asked(&req)) {
+            Err(rules::Bypass::Excluded)
+        } else {
+            Ok(k)
+        }
+    });
     let generation = vuuut_db::content::generation();
 
     // ---- a hit ----

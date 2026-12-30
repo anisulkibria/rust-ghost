@@ -433,6 +433,30 @@ pub async fn find_by_slug(pool: &Db, slug_: &str, post_type: &str, public: bool)
     Ok(Some(post))
 }
 
+/// Which of `slugs` are in use: by a published post or page or, with
+/// `archives`, by a tag or an author. The page every new site starts with does
+/// not count while it is as it came.
+pub async fn slugs_in_use(pool: &Db, slugs: &[&str], archives: bool) -> Result<Vec<String>> {
+    let marks = vec!["?"; slugs.len()].join(",");
+    let mut sql = format!(
+        "SELECT slug FROM posts WHERE status = 'published' AND slug IN ({marks}) \
+         AND NOT (COALESCE(markdown, '') = ? AND COALESCE(lexical, '') = '' AND updated_at = created_at)"
+    );
+    if archives {
+        sql = format!(
+            "SELECT slug FROM tags WHERE slug IN ({marks}) UNION SELECT slug FROM users WHERE slug IN ({marks})"
+        );
+    }
+    let mut query = sqlx::query_scalar::<_, String>(&sql);
+    for slug in slugs.iter().chain(slugs.iter().filter(|_| archives)) {
+        query = query.bind(*slug);
+    }
+    if !archives {
+        query = query.bind(crate::seed::STARTER_PAGE);
+    }
+    query.fetch_all(pool).await.map_err(dberr)
+}
+
 pub async fn find_by_id(pool: &Db, id: &str) -> Result<Option<Post>> {
     let post = sqlx::query_as::<_, PostRow>(&format!("SELECT {POST_COLS} FROM posts WHERE id = ? LIMIT 1"))
         .bind(id)

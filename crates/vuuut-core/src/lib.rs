@@ -72,6 +72,8 @@ pub mod support;
 pub mod svg;
 pub mod table_import;
 pub mod tables;
+// General pages of the apps at the top of the site: /about/, /contact/.
+pub mod top_pages;
 pub mod url;
 pub mod windows;
 pub mod workflows;

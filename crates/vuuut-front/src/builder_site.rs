@@ -159,12 +159,13 @@ async fn draw(
                 }
             };
             // Sub-menus nest as `ul.vb-sub` (dropdowns on a horizontal menu).
-            fn items(list: &Value, path: &str) -> String {
+            fn items(list: &Value, path: &str, links: &vuuut_core::top_pages::Links) -> String {
                 list.as_array()
                     .into_iter()
                     .flatten()
                     .map(|i| {
-                        let url = i["url"].as_str().unwrap_or("/");
+                        let url = links.now(i["url"].as_str().unwrap_or("/"));
+                        let url = url.as_str();
                         let href = if url.starts_with("http") || url.starts_with('#') || url.starts_with("mailto:") {
                             url.to_string()
                         } else {
@@ -173,7 +174,7 @@ async fn draw(
                         let here =
                             url.trim_end_matches('/') == path.trim_end_matches('/') || (url == "/" && path == "/");
                         let class = vuuut_core::menus::mega::css_classes(i["class"].as_str().unwrap_or(""));
-                        let kids = items(&i["children"], path);
+                        let kids = items(&i["children"], path, links);
                         let has = !kids.is_empty();
                         let cls = [if has { "vb-has-sub" } else { "" }, class.as_str()]
                             .iter()
@@ -192,7 +193,8 @@ async fn draw(
                     })
                     .collect()
             }
-            let items = items(&nav, path);
+            let links = vuuut_core::top_pages::Links::read(|k| state.settings.get_str(k));
+            let items = items(&nav, path, &links);
             format!(
                 r#"<nav class="vb-menu vb-menu-{lay} vb-ptr-{ptr} vb-mt-{mt}" aria-label="Menu"><button type="button" class="vb-menu-toggle" aria-expanded="false" aria-label="Menu">{ic}</button><ul>{items}</ul></nav>"#,
                 lay = if st("layout") == "vertical" { "v" } else { "h" },
@@ -802,7 +804,9 @@ pub async fn expand(
     path: &str,
 ) -> String {
     let facts = dynamic::Facts::now(member_state(member));
-    let mut out = dynamic::apply_conditions(html, &facts);
+    // Buttons keep the address they were typed with, as menus do.
+    let html = vuuut_core::top_pages::Links::read(|k| state.settings.get_str(k)).in_html(html);
+    let mut out = dynamic::apply_conditions(&html, &facts);
     // dynamic widgets: collect, draw (async), then put back in order
     let mut wanted: Vec<(String, String, Value)> = Vec::new();
     dynamic::replace_dyn(&out, |k, id, q| {
@@ -898,7 +902,9 @@ pub async fn site_parts(
     req: axum::extract::Request,
     next: axum::middleware::Next,
 ) -> Response<Body> {
-    let path = req.uri().path().to_string();
+    let route = req.uri().path().to_string();
+    // The page as its visitors and its menus know it.
+    let path = vuuut_api::top_pages::asked(&req);
     let canvas = req.uri().query().is_some_and(|q| q.contains("vb=canvas"));
     let headers = req.headers().clone();
     let resp = next.run(req).await;
@@ -908,12 +914,12 @@ pub async fn site_parts(
         .get(header::CONTENT_TYPE)
         .and_then(|v| v.to_str().ok())
         .is_some_and(|v| v.starts_with("text/html"));
-    if !s.enabled || !html_type || system_path(&path) || resp.headers().contains_key(header::CONTENT_ENCODING) {
+    if !s.enabled || !html_type || system_path(&route) || resp.headers().contains_key(header::CONTENT_ENCODING) {
         return resp;
     }
     let pick = |kind: &'static str| {
         let state = state.clone();
-        let path = path.clone();
+        let (path, route) = (path.clone(), route.clone());
         async move {
             repos::builder::active_parts(&state.db, kind)
                 .await
@@ -921,7 +927,7 @@ pub async fn site_parts(
                 .map(|(id, html, o)| {
                     (id, html, PartOptions::from_value(&serde_json::from_str(&o).unwrap_or(json!({}))))
                 })
-                .filter(|(_, _, o)| o.applies_to_path(&path))
+                .filter(|(_, _, o)| o.applies_to_page(&[&path, &route]))
                 .collect::<Vec<_>>()
         }
     };

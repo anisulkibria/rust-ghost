@@ -68,6 +68,7 @@ pub(crate) async fn portfolio_settings_page(
 <div class="card padded rise" style="--i:3"><label class="ec-urlfield"><span class="ec-urlfield-label">Portfolio</span>
 <span class="ec-urlfield-box"><span class="ec-urlfield-site">{site}/</span><input name="{b_key}" value="{base}" placeholder="portfolio" maxlength="80" spellcheck="false"><span class="ec-urlfield-site">/project-name/</span></span></label>
 <p class="muted ec-hint">Use “work” or “projects” if you prefer. To make the portfolio your home page, point the theme's home link at it, or add a redirect from / in Tools → Redirects.</p></div>
+<div class="card rows rise" style="--i:3;margin-top:12px">{top}</div>
 <div class="section">Profile</div>
 <div class="dr-split rise" style="--i:4"><div class="card padded">
 <div class="ec-grid2">{name}{headline}</div>
@@ -97,6 +98,7 @@ pub(crate) async fn portfolio_settings_page(
             site = esc(state.site_url().trim_end_matches('/')),
             b_key = p::SETTING_BASE_PATH,
             base = esc(&s.paths.base),
+            top = crate::top_pages::row(&state, &p::TOP_PAGES, &s.paths.base),
             name = field(p::SETTING_NAME, "Your name or the studio's", &s.name, "text", r#" maxlength="120""#),
             headline = field(p::SETTING_HEADLINE, "Headline", &s.headline, "text", r#" maxlength="200" placeholder="Product designer making calm software""#),
             about = textarea(p::SETTING_ABOUT, "About — a few paragraphs", &s.about, 6, r#" maxlength="6000""#),
@@ -141,7 +143,8 @@ pub(crate) async fn portfolio_settings_save(
             "Enter an available address of up to three parts, using letters, numbers and dashes.",
         );
     };
-    if paths != current.paths && vuuut_core::admin_address::suffix(&paths.base, &state.admin_slug()).is_some() {
+    if paths.base != current.paths.base && vuuut_core::admin_address::suffix(&paths.base, &state.admin_slug()).is_some()
+    {
         return flash_to(SETTINGS, "error", "Choose an address outside the admin.");
     }
     let clean = vuuut_core::directory::clean;
@@ -188,6 +191,7 @@ pub(crate) async fn portfolio_settings_save(
         (p::SETTING_TITLE, serde_json::json!(clean(get(p::SETTING_TITLE), 80))),
         (p::SETTING_INTRO, serde_json::json!(vuuut_core::directory::clean_text(get(p::SETTING_INTRO), 600))),
         (p::SETTING_BASE_PATH, serde_json::json!(paths.base)),
+        (p::SETTING_TOP_PAGES, crate::top_pages::chosen(&state, &p::TOP_PAGES, |k| form.iter().any(|(n, _)| n == k))),
         (p::SETTING_NAME, serde_json::json!(clean(get(p::SETTING_NAME), 120))),
         (p::SETTING_HEADLINE, serde_json::json!(clean(get(p::SETTING_HEADLINE), 200))),
         (p::SETTING_ABOUT, serde_json::json!(vuuut_core::directory::clean_text(get(p::SETTING_ABOUT), 6000))),

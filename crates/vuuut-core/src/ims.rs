@@ -16,6 +16,7 @@
 //! words, so a school that becomes a college changes one setting.
 
 use crate::directory::{clean, is_email};
+use crate::top_pages::Top;
 
 pub const SETTING_ENABLED: &str = "ims_enabled";
 pub const SETTING_TYPE: &str = "ims_type";
@@ -34,6 +35,7 @@ pub const SETTING_HEAD_TITLE: &str = "ims_head_title";
 pub const SETTING_HEAD_PHOTO: &str = "ims_head_photo";
 pub const SETTING_HEAD_MESSAGE: &str = "ims_head_message";
 pub const SETTING_BASE_PATH: &str = "ims_base_path";
+pub const SETTING_TOP_PAGES: &str = "ims_top_pages";
 pub const SETTING_ADMISSIONS: &str = "ims_admissions";
 pub const SETTING_RESULTS: &str = "ims_results";
 pub const SETTING_PORTAL: &str = "ims_portal";
@@ -63,6 +65,7 @@ pub const SETTINGS: &[&str] = &[
     SETTING_HEAD_PHOTO,
     SETTING_HEAD_MESSAGE,
     SETTING_BASE_PATH,
+    SETTING_TOP_PAGES,
     SETTING_ADMISSIONS,
     SETTING_RESULTS,
     SETTING_PORTAL,
@@ -74,6 +77,25 @@ pub const SETTINGS: &[&str] = &[
 ];
 
 pub const DEFAULT_BASE: &str = "institute";
+/// The institute's pages. The whole site is the institute's, so that is all of
+/// them but its home page and its notices, which are on their own board.
+pub const TOP_PAGES: crate::top_pages::Pages = crate::top_pages::Pages {
+    enabled: SETTING_ENABLED,
+    setting: SETTING_TOP_PAGES,
+    list: &[
+        "admissions",
+        "admissions/*",
+        "calendar",
+        "departments",
+        "departments/*",
+        "faculty",
+        "faculty/*",
+        "portal",
+        "programs",
+        "programs/*",
+        "results",
+    ],
+};
 pub const DEFAULT_PASS: i64 = 40;
 
 /// Addresses under the base that belong to the app's own pages.
@@ -217,17 +239,20 @@ pub struct Terms {
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Paths {
     pub base: String,
+    /// Admissions, Faculty and the like, outside the base.
+    pub top: Top,
 }
 
 impl Default for Paths {
     fn default() -> Self {
-        Paths { base: DEFAULT_BASE.into() }
+        Paths { base: DEFAULT_BASE.into(), top: Top::default() }
     }
 }
 
 impl Paths {
     pub fn read(get: impl Fn(&str) -> Option<String>) -> Self {
-        Self::new(get(SETTING_BASE_PATH).unwrap_or_default().trim_matches('"')).unwrap_or_default()
+        let base = Self::new(get(SETTING_BASE_PATH).unwrap_or_default().trim_matches('"')).unwrap_or_default().base;
+        Paths { base, top: Top::read(&TOP_PAGES, get) }
     }
 
     /// One to three lowercase segments, outside the other apps' roots.
@@ -264,11 +289,14 @@ impl Paths {
         ) {
             return None;
         }
-        Some(Paths { base: clean })
+        Some(Paths { base: clean, top: Top::default() })
     }
 
     /// `/institute/x/` → the address the visitor sees.
     pub fn public_path(&self, internal: &str) -> String {
+        if let Some(address) = internal.strip_prefix("/institute/").and_then(|tail| self.top.address(tail)) {
+            return address;
+        }
         if self.base == DEFAULT_BASE {
             return internal.into();
         }
@@ -281,6 +309,9 @@ impl Paths {
 
     /// A public address → the internal one, when it is inside the app.
     pub fn internal_path(&self, public: &str) -> Option<String> {
+        if let Some(page) = self.top.page(public) {
+            return Some(format!("/institute/{page}"));
+        }
         if self.base == DEFAULT_BASE {
             return None;
         }

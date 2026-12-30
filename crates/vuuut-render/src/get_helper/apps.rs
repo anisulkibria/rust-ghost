@@ -27,8 +27,7 @@ pub(crate) async fn browse_directory(
     use vuuut_db::repos::directory as repo;
 
     let per_page = if limit > 0 { limit } else { 15 };
-    let stored: std::collections::HashMap<String, String> =
-        vuuut_db::repos::settings::all(&deps.pool).await?.into_iter().map(|s| (s.key, s.value)).collect();
+    let stored = vuuut_db::repos::settings::values(&deps.pool).await?;
     let settings = rules::Settings::read(|k| stored.get(k).cloned());
     if !settings.enabled {
         return Ok((Value::Array(vec![]), vuuut_core::models::pagination_json(1, per_page, 0)));
@@ -89,8 +88,7 @@ pub(crate) async fn browse_booking(
 ) -> vuuut_core::Result<(Value, Value)> {
     use vuuut_db::repos::booking as repo;
     let per_page = if limit > 0 { limit } else { 15 };
-    let stored: std::collections::HashMap<String, String> =
-        vuuut_db::repos::settings::all(&deps.pool).await?.into_iter().map(|s| (s.key, s.value)).collect();
+    let stored = vuuut_db::repos::settings::values(&deps.pool).await?;
     let s = vuuut_core::booking::Settings::read(|k| stored.get(k).cloned());
     if !s.enabled {
         return Ok((Value::Array(vec![]), vuuut_core::models::pagination_json(1, per_page, 0)));
@@ -203,8 +201,7 @@ pub(crate) async fn browse_forums(
     use vuuut_db::repos::forums as repo;
     let per_page = if limit > 0 { limit } else { 15 };
     let empty = || Ok((Value::Array(vec![]), vuuut_core::models::pagination_json(1, per_page, 0)));
-    let stored: HashMap<String, String> =
-        vuuut_db::repos::settings::all(&deps.pool).await?.into_iter().map(|s| (s.key, s.value)).collect();
+    let stored = vuuut_db::repos::settings::values(&deps.pool).await?;
     let s = rules::Settings::read(|k| stored.get(k).cloned());
     if !s.enabled || (s.visibility == "members" && member_status.is_none()) {
         return empty();
@@ -455,8 +452,7 @@ pub(crate) async fn browse_community(
 ) -> vuuut_core::Result<(Value, Value)> {
     use vuuut_db::repos::community as repo;
     let per_page = if limit > 0 { limit } else { 15 };
-    let stored: std::collections::HashMap<String, String> =
-        vuuut_db::repos::settings::all(&deps.pool).await?.into_iter().map(|s| (s.key, s.value)).collect();
+    let stored = vuuut_db::repos::settings::values(&deps.pool).await?;
     let s = vuuut_core::community::Settings::read(|k| stored.get(k).cloned());
     if !s.enabled || s.visibility != "public" {
         return Ok((Value::Array(vec![]), vuuut_core::models::pagination_json(1, per_page, 0)));
@@ -530,8 +526,7 @@ pub(crate) async fn browse_properties(
 ) -> vuuut_core::Result<(Value, Value)> {
     use vuuut_db::repos::properties as repo;
     let per_page = if limit > 0 { limit } else { 15 };
-    let stored: std::collections::HashMap<String, String> =
-        vuuut_db::repos::settings::all(&deps.pool).await?.into_iter().map(|s| (s.key, s.value)).collect();
+    let stored = vuuut_db::repos::settings::values(&deps.pool).await?;
     let s = vuuut_core::properties::Settings::read(|k| stored.get(k).cloned());
     if !s.enabled {
         return Ok((Value::Array(vec![]), vuuut_core::models::pagination_json(1, per_page, 0)));
@@ -600,8 +595,7 @@ pub(crate) async fn browse_jobs(
 ) -> vuuut_core::Result<(Value, Value)> {
     use vuuut_db::repos::jobs as repo;
     let per_page = if limit > 0 { limit } else { 15 };
-    let stored: std::collections::HashMap<String, String> =
-        vuuut_db::repos::settings::all(&deps.pool).await?.into_iter().map(|s| (s.key, s.value)).collect();
+    let stored = vuuut_db::repos::settings::values(&deps.pool).await?;
     let s = vuuut_core::jobs::Settings::read(|k| stored.get(k).cloned());
     if !s.enabled {
         return Ok((Value::Array(vec![]), vuuut_core::models::pagination_json(1, per_page, 0)));
@@ -682,8 +676,7 @@ pub(crate) async fn browse_institute(
 ) -> vuuut_core::Result<(Value, Value)> {
     use vuuut_db::repos::ims as repo;
     let per_page = if limit > 0 { limit } else { 15 };
-    let stored: std::collections::HashMap<String, String> =
-        vuuut_db::repos::settings::all(&deps.pool).await?.into_iter().map(|s| (s.key, s.value)).collect();
+    let stored = vuuut_db::repos::settings::values(&deps.pool).await?;
     let s = vuuut_core::ims::Settings::read(|k| stored.get(k).cloned());
     if !s.enabled {
         return Ok((Value::Array(vec![]), vuuut_core::models::pagination_json(1, per_page, 0)));
@@ -972,8 +965,7 @@ pub(crate) async fn browse_docs(
     page: i64,
 ) -> vuuut_core::Result<(Value, Value)> {
     use vuuut_db::repos::docs as repo;
-    let stored: std::collections::HashMap<String, String> =
-        vuuut_db::repos::settings::all(&deps.pool).await?.into_iter().map(|s| (s.key, s.value)).collect();
+    let stored = vuuut_db::repos::settings::values(&deps.pool).await?;
     let on = vuuut_core::docs::Settings::read(|k| stored.get(k).cloned().map(Value::String)).enabled;
     if !on {
         return Ok(page_of(Vec::new(), filter, limit, page));
@@ -1049,8 +1041,7 @@ pub(crate) async fn browse_events(
 ) -> vuuut_core::Result<(Value, Value)> {
     use vuuut_db::repos::events as repo;
     let per_page = if limit > 0 { limit } else { 15 };
-    let stored: std::collections::HashMap<String, String> =
-        vuuut_db::repos::settings::all(&deps.pool).await?.into_iter().map(|s| (s.key, s.value)).collect();
+    let stored = vuuut_db::repos::settings::values(&deps.pool).await?;
     let s = vuuut_core::events::Settings::read(|k| stored.get(k).cloned());
     if !s.enabled {
         return Ok((Value::Array(vec![]), vuuut_core::models::pagination_json(1, per_page, 0)));
@@ -1142,8 +1133,7 @@ pub(crate) async fn browse_podcast(
     member_status: Option<&str>,
 ) -> vuuut_core::Result<(Value, Value)> {
     use vuuut_db::repos::podcast as repo;
-    let stored: std::collections::HashMap<String, String> =
-        vuuut_db::repos::settings::all(&deps.pool).await?.into_iter().map(|s| (s.key, s.value)).collect();
+    let stored = vuuut_db::repos::settings::values(&deps.pool).await?;
     let s = vuuut_core::podcast::Settings::read(|k| stored.get(k).cloned());
     if !s.enabled {
         return Ok((Value::Array(vec![]), vuuut_core::models::pagination_json(1, limit.max(1), 0)));
@@ -1213,8 +1203,7 @@ pub(crate) async fn browse_portfolio(
     page: i64,
 ) -> vuuut_core::Result<(Value, Value)> {
     use vuuut_db::repos::portfolio as repo;
-    let stored: std::collections::HashMap<String, String> =
-        vuuut_db::repos::settings::all(&deps.pool).await?.into_iter().map(|s| (s.key, s.value)).collect();
+    let stored = vuuut_db::repos::settings::values(&deps.pool).await?;
     let s = vuuut_core::portfolio::Settings::read(|k| stored.get(k).cloned());
     if !s.enabled {
         return Ok((Value::Array(vec![]), vuuut_core::models::pagination_json(1, limit.max(1), 0)));
@@ -1276,8 +1265,7 @@ pub(crate) async fn browse_courses(
 ) -> vuuut_core::Result<(Value, Value)> {
     use vuuut_db::repos::lms as repo;
     let per_page = if limit > 0 { limit } else { 15 };
-    let stored: std::collections::HashMap<String, String> =
-        vuuut_db::repos::settings::all(&deps.pool).await?.into_iter().map(|s| (s.key, s.value)).collect();
+    let stored = vuuut_db::repos::settings::values(&deps.pool).await?;
     let settings = vuuut_core::lms::Settings::read(|k| stored.get(k).cloned());
     if !settings.enabled {
         return Ok((Value::Array(vec![]), vuuut_core::models::pagination_json(1, per_page, 0)));

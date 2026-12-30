@@ -98,12 +98,21 @@ Public addresses (the base `portfolio` can be changed — `work` is common):
 | `/portfolio/` | `portfolio/index.hbs` | `portfolio`, `projects`, `featured`, `categories`, `services`, `clients`, `testimonials` |
 | `/portfolio/category/{slug}/` | `portfolio/category.hbs`, else `index` | the same, plus `category` |
 | `/portfolio/{slug}/` | `portfolio/project.hbs` | `portfolio`, `project`, `prev`, `next`, `related`, `forms.unlock` |
-| `/portfolio/services/` | `portfolio/services.hbs` | `portfolio`, `services` |
-| `/portfolio/services/{slug}/` | `portfolio/service.hbs` | `portfolio`, `service`, `projects` |
-| `/portfolio/about/` | `portfolio/about.hbs` | `portfolio`, `team`, `entries`, `skills`, `clients`, `testimonials`, `stats` |
-| `/portfolio/resume/` | `portfolio/resume.hbs` | `portfolio`, `entries`, `skills` |
-| `/portfolio/team/{slug}/` | `portfolio/member.hbs` | `portfolio`, `team_member`, `projects`. Use `team_member`: the root `member` is the signed-in visitor on every page. |
-| `/portfolio/contact/` | `portfolio/contact.hbs` | `portfolio`, `forms.contact` (the form, ready-made), `forms.sent`, `forms.error` |
+| `/services/` | `portfolio/services.hbs` | `portfolio`, `services` |
+| `/services/{slug}/` | `portfolio/service.hbs` | `portfolio`, `service`, `projects` |
+| `/about/` | `portfolio/about.hbs` | `portfolio`, `team`, `entries`, `skills`, `clients`, `testimonials`, `stats` |
+| `/resume/` | `portfolio/resume.hbs` | `portfolio`, `entries`, `skills` |
+| `/team/{slug}/` | `portfolio/member.hbs` | `portfolio`, `team_member`, `projects`. Use `team_member`: the root `member` is the signed-in visitor on every page. |
+| `/contact/` | `portfolio/contact.hbs` | `portfolio`, `forms.contact` (the form, ready-made), `forms.sent`, `forms.error` |
+
+The last six are pages of the whole site, so they are at its top and not under
+`/portfolio/`. Where one of a site's own pages, routes or redirects has the
+address already, or Settings → Portfolio has "General pages at the top of the
+site" off, the page is in the portfolio's folder: `/portfolio/about/`. So link
+to them with `portfolio.about_url`, `portfolio.contact_url`,
+`portfolio.services_url`, `portfolio.resume_page_url` and the `url` of a
+service or a person, never with a typed address. In a menu or a demo,
+`/portfolio/about/` is right everywhere: menus turn it into the current one.
 
 `portfolio` carries the profile: `name`, `headline`, `intro`, `about`,
 `about_html`, `portrait`, `location`, `studio` / `personal`, `available`,

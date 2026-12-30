@@ -84,6 +84,7 @@ pub mod storage;
 pub mod stripe;
 pub mod themes;
 pub mod tinybird_sync;
+pub mod top_pages;
 pub mod webhooks;
 
 pub use state::AppState;

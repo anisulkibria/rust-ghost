@@ -1112,6 +1112,14 @@ async fn the_store_and_its_products_answer_at_the_addresses_chosen() {
     assert!(matches!(old.status, StatusCode::MOVED_PERMANENTLY | StatusCode::PERMANENT_REDIRECT), "{}", old.status);
     assert_eq!(old.headers.get("location").unwrap(), "/themes/asahi/?variant=x");
     assert_eq!(site(&f.state, "GET", "/shop/", None).await.headers.get("location").unwrap(), "/themes/");
+    // The policies are the site's, not the store's folder's.
+    f.state.settings.set(&f.state.db, "ecom_policy_refund", &serde_json::json!("Money back.")).await.unwrap();
+    assert!(site(&f.state, "GET", "/policies/refund/", None).await.body.contains("Money back."));
+    for old in ["/themes/policies/refund/", "/shop/policies/refund/"] {
+        let moved = site(&f.state, "GET", old, None).await;
+        assert_eq!(moved.headers.get("location").unwrap(), "/policies/refund/", "{old}");
+    }
+    assert!(site(&f.state, "GET", "/themes/asahi/", None).await.body.contains("href=\"/policies/refund/\""));
     // The store still works end to end at the new address.
     let variant: String = sqlx::query_scalar(
         "SELECT v.id FROM ecom_variants v JOIN ecom_products p ON p.id = v.product_id WHERE p.handle = 'asahi'",

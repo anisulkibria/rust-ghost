@@ -9,6 +9,8 @@ use vuuut_core::{Result, VuuutError};
 #[derive(Debug, Default)]
 pub struct SettingsCache {
     map: RwLock<HashMap<String, Value>>,
+    /// See [`vuuut_core::top_pages::TAKEN`]: worked out, never stored.
+    taken_addresses: RwLock<Option<String>>,
     managed_mail: HashMap<String, Value>,
     mail_defaults: HashMap<String, Value>,
     mail_pool: Option<Db>,
@@ -43,6 +45,7 @@ impl SettingsCache {
         }
         Ok(Self {
             map: RwLock::new(map),
+            taken_addresses: RwLock::default(),
             managed_mail: HashMap::new(),
             mail_defaults: HashMap::new(),
             mail_pool: Some(pool.clone()),
@@ -63,6 +66,7 @@ impl SettingsCache {
     pub fn from_values(values: impl IntoIterator<Item = (String, Value)>) -> Self {
         Self {
             map: RwLock::new(values.into_iter().collect()),
+            taken_addresses: RwLock::default(),
             managed_mail: HashMap::new(),
             mail_defaults: HashMap::new(),
             mail_pool: None,
@@ -144,7 +148,19 @@ impl SettingsCache {
         !self.managed_mail.is_empty()
     }
 
+    /// Remember which addresses at the top of the site are taken. True when
+    /// that is news.
+    pub fn note_taken_addresses(&self, taken: String) -> bool {
+        let mut known = self.taken_addresses.write().unwrap();
+        let news = known.as_ref() != Some(&taken);
+        *known = Some(taken);
+        news
+    }
+
     pub fn get(&self, key: &str) -> Option<Value> {
+        if key == vuuut_core::top_pages::TAKEN {
+            return self.taken_addresses.read().unwrap().clone().map(Value::String);
+        }
         if let Some(value) = self.managed_mail.get(key) {
             return Some(value.clone());
         }
@@ -187,6 +203,7 @@ impl SettingsCache {
         map.extend(values);
         Self {
             map: RwLock::new(map),
+            taken_addresses: RwLock::new(self.taken_addresses.read().unwrap().clone()),
             managed_mail: self.managed_mail.clone(),
             mail_defaults: self.mail_defaults.clone(),
             mail_pool: self.mail_pool.clone(),

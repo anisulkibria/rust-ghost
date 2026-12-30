@@ -116,23 +116,15 @@ fn link(path: &str) -> String {
 /// Moves the institute to the address chosen in Settings.
 pub(crate) async fn addresses(
     State(state): State<AppState>,
-    mut req: axum::extract::Request,
+    req: axum::extract::Request,
     next: axum::middleware::Next,
 ) -> Response {
     let paths = rules::Paths::read(|k| state.settings.get_str(k));
-    if paths != rules::Paths::default() {
-        let path = req.uri().path().to_string();
-        let query = req.uri().query().map(|q| format!("?{q}")).unwrap_or_default();
-        if let Some(internal) = paths.internal_path(&path) {
-            if let Ok(uri) = format!("{internal}{query}").parse::<axum::http::Uri>() {
-                *req.uri_mut() = uri;
-            }
-        } else if (path == "/institute" || path.starts_with(BASE)) && req.method() == axum::http::Method::GET {
-            return Redirect::permanent(&format!("{}{query}", vuuut_core::url::base(&paths.public_path(&path))))
-                .into_response();
-        }
+    let req = crate::top_pages::translate(&state, req, BASE, |p| paths.internal_path(p), |p| paths.public_path(p));
+    match req.await {
+        Ok(req) => PATHS.scope(paths, next.run(req)).await,
+        Err(moved) => *moved,
     }
-    PATHS.scope(paths, next.run(req)).await
 }
 
 fn assets() -> String {

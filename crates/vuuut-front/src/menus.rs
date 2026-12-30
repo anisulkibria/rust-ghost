@@ -185,7 +185,8 @@ pub async fn render(
     open: Option<&str>,
 ) -> String {
     let resolved = resolve(state, data).await;
-    let base = |u: &str| vuuut_core::url::base(u);
+    let links = vuuut_core::top_pages::Links::read(|k| state.settings.get_str(k));
+    let base = |u: &str| vuuut_core::url::base(&links.now(u));
     rules::render(data, &resolved, &RenderOpts { dom_id, label: name, current_path: path, base: &base, open })
 }
 

@@ -305,6 +305,11 @@ async fn route(paths: rules::Paths, mut req: axum::extract::Request, next: axum:
         return Redirect::permanent(&format!("{}{query}", vuuut_core::url::base(&target))).into_response();
     }
     if let Some(internal) = paths.internal_path(&path) {
+        // A policy, asked for in the store's folder.
+        let top = internal.strip_prefix("/shop/").and_then(|page| paths.top.address(page));
+        if let Some(target) = top.filter(|t| read_only && *t != path) {
+            return Redirect::permanent(&format!("{}{query}", vuuut_core::url::base(&target))).into_response();
+        }
         // `/themes/asahi` → `/themes/asahi/` in one hop, rather than via the
         // internal address.
         let last = path.rsplit('/').next().unwrap_or("");

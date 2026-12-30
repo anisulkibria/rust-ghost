@@ -170,6 +170,11 @@ you want under **Apps**, then set:
 | Jobs | `/jobs/` | `/careers/` |
 | Directory | `/directory/` | `/directory/` |
 
+In the settings of the Store, the Portfolio, Real Estate and the Institute,
+switch off **General pages at the top of the site**. Their About, Contact or
+policy pages are then in the app's folder, such as `/work/contact/`. At the top,
+`/contact/` is your website's.
+
 The Store and the Directory have a second address, for a single product or
 listing. Keep it inside the first, such as `/store/products/`, or add it to the
 lists below too. Affiliates also uses `/go/`.

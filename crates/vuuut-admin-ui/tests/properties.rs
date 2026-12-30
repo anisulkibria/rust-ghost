@@ -393,14 +393,16 @@ async fn the_catalogue_searches_shows_and_takes_enquiries() {
     assert!(v["pins"].as_array().unwrap().len() >= 5 && v["pins"][0]["lat"].is_number(), "{}", pins.body);
     for uri in [
         "/properties/type/apartment/",
-        "/properties/agents/",
-        "/properties/agent/claire-donovan/",
+        "/agents/",
+        "/agent/claire-donovan/",
         "/properties/saved/",
         "/properties/searches/",
     ] {
         assert_eq!(page(&f, uri, None).await.status, StatusCode::OK, "{uri}");
     }
     assert_eq!(page(&f, "/properties/type/castle/", None).await.status, StatusCode::NOT_FOUND);
+    let moved = page(&f, "/properties/agent/claire-donovan/", None).await;
+    assert_eq!(moved.location, "/agent/claire-donovan/");
     // One property.
     let home = page(&f, "/properties/shingle-style-family-home-near-the-eastern-promenade/", None).await;
     assert_eq!(home.status, StatusCode::OK);

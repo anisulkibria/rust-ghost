@@ -67,6 +67,8 @@ pub async fn gate(
     let s = settings(&state);
     let mode = s.effective(chrono::Utc::now());
     let path = req.uri().path().to_string();
+    // What was typed under "stays open" is the address as visitors see it.
+    let asked = vuuut_api::top_pages::asked(&req);
     if mode == Mode::Off
         || crate::builder_site::system_path(&path)
         // the scripts and styles of tools a kept-open page shows
@@ -74,6 +76,7 @@ pub async fn gate(
         || path.starts_with("/p/")
         || !matches!(*req.method(), axum::http::Method::GET | axum::http::Method::HEAD)
         || s.path_open(&path)
+        || s.path_open(&asked)
     {
         return next.run(req).await;
     }
@@ -87,7 +90,8 @@ pub async fn gate(
         if let Some(given) = given {
             if s.key_matches(&given) {
                 let rest = without_param(query);
-                let to = vuuut_core::url::base(&if rest.is_empty() { path.clone() } else { format!("{path}?{rest}") });
+                let to =
+                    vuuut_core::url::base(&if rest.is_empty() { asked.clone() } else { format!("{asked}?{rest}") });
                 let mut resp = (StatusCode::SEE_OTHER, [(header::LOCATION, to)]).into_response();
                 if let Ok(v) = HeaderValue::from_str(&pass_cookie(&state, &s.preview_key)) {
                     resp.headers_mut().insert(header::SET_COOKIE, v);

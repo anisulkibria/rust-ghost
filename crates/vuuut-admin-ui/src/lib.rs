@@ -98,6 +98,7 @@ pub mod podcast;
 pub mod portfolio;
 pub mod properties;
 pub mod support;
+mod top_pages;
 // Tools → Dummy content: demonstration content, generated and removed.
 // Rules and catalogue in `vuuut_core::demos`; the record in
 // `vuuut_db::repos::demos`.
@@ -195,6 +196,8 @@ async fn with_admin_settings(
     req: axum::extract::Request,
     next: axum::middleware::Next,
 ) -> Response {
+    // The admin shows the addresses of the apps' pages.
+    vuuut_api::top_pages::look(&state).await;
     ADMIN_SETTINGS.scope(state.settings, next.run(req)).await
 }
 

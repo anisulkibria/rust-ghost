@@ -45,6 +45,7 @@ mod routes;
 mod rss;
 mod sitemap;
 pub mod tables;
+mod top_pages;
 
 use axum::routing::get;
 use axum::Router;
@@ -92,7 +93,9 @@ pub fn site_router(state: AppState) -> Router {
         .layer(axum::middleware::from_fn_with_state(state.clone(), affiliates::track))
         .layer(axum::middleware::from_fn_with_state(state.clone(), properties::addresses))
         .layer(axum::middleware::from_fn_with_state(state.clone(), podcast::addresses))
-        .layer(axum::middleware::from_fn_with_state(state, portfolio::addresses))
+        .layer(axum::middleware::from_fn_with_state(state.clone(), portfolio::addresses))
+        // Which of the apps' general pages are at the top of the site.
+        .layer(axum::middleware::from_fn_with_state(state, top_pages::look))
 }
 
 fn site_routes(state: AppState) -> Router {

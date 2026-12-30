@@ -15,6 +15,7 @@
 //! the `*Input` types and nothing from a request is stored as sent.
 
 use crate::directory::{clean, clean_text, is_email, safe_image, safe_url, slugify};
+use crate::top_pages::Top;
 use sha2::{Digest, Sha256};
 
 macro_rules! keyed {
@@ -121,6 +122,7 @@ pub const SOCIALS: &[(&str, &str)] = &[
 
 pub const SETTING_ENABLED: &str = "portfolio_enabled";
 pub const SETTING_BASE_PATH: &str = "portfolio_base_path";
+pub const SETTING_TOP_PAGES: &str = "portfolio_top_pages";
 pub const SETTING_MODE: &str = "portfolio_mode";
 pub const SETTING_TITLE: &str = "portfolio_title";
 pub const SETTING_INTRO: &str = "portfolio_intro";
@@ -143,6 +145,12 @@ pub const SETTING_CURRENCY: &str = "portfolio_currency";
 pub const SETTING_PER_PAGE: &str = "portfolio_per_page";
 
 pub const DEFAULT_BASE: &str = "portfolio";
+/// The pages about the person or the studio, rather than about a project.
+pub const TOP_PAGES: crate::top_pages::Pages = crate::top_pages::Pages {
+    enabled: SETTING_ENABLED,
+    setting: SETTING_TOP_PAGES,
+    list: &["about", "contact", "resume", "services", "services/*", "team/*"],
+};
 pub const DEFAULT_BUDGETS: &str = "Under $5k\n$5k – $15k\n$15k – $50k\n$50k+\nNot sure yet";
 /// The portfolio's own pages; never a project's slug.
 pub const RESERVED_SLUGS: &[&str] =
@@ -155,17 +163,20 @@ pub const UNLOCK_DAYS: i64 = 30;
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Paths {
     pub base: String,
+    /// About, Contact and the like, outside the base.
+    pub top: Top,
 }
 
 impl Default for Paths {
     fn default() -> Self {
-        Paths { base: DEFAULT_BASE.into() }
+        Paths { base: DEFAULT_BASE.into(), top: Top::default() }
     }
 }
 
 impl Paths {
     pub fn read(get: impl Fn(&str) -> Option<String>) -> Self {
-        Self::new(&get(SETTING_BASE_PATH).unwrap_or_default()).unwrap_or_default()
+        let base = Self::new(&get(SETTING_BASE_PATH).unwrap_or_default()).unwrap_or_default().base;
+        Paths { base, top: Top::read(&TOP_PAGES, get) }
     }
     pub fn new(base: &str) -> Option<Self> {
         let b = base.trim().trim_matches('"').trim_matches('/');
@@ -179,9 +190,12 @@ impl Paths {
         ) {
             return None;
         }
-        Some(Paths { base: clean })
+        Some(Paths { base: clean, top: Top::default() })
     }
     pub fn public_path(&self, internal: &str) -> String {
+        if let Some(address) = internal.strip_prefix("/portfolio/").and_then(|tail| self.top.address(tail)) {
+            return address;
+        }
         if self.base == DEFAULT_BASE {
             return internal.into();
         }
@@ -192,6 +206,9 @@ impl Paths {
         }
     }
     pub fn internal_path(&self, public: &str) -> Option<String> {
+        if let Some(page) = self.top.page(public) {
+            return Some(format!("/portfolio/{page}"));
+        }
         if self.base == DEFAULT_BASE {
             return None;
         }

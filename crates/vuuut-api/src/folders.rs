@@ -174,6 +174,19 @@ async fn routes(state: &AppState) -> Result<RouteSettings, String> {
     parse_routes_yaml(&text).map_err(|e| format!("The site's routes.yaml cannot be read: {}", e.message()))
 }
 
+/// Every folder in use now, whoever chose it.
+pub(crate) async fn in_use(state: &AppState) -> Vec<String> {
+    let on = APPS.iter().filter(|(_, _, enabled, ..)| state.settings.get_bool(enabled));
+    let mut out: Vec<String> = on.flat_map(|(key, ..)| folders_of(state, key)).collect();
+    out.extend(crate::docs::shown(state).await.into_iter().map(|s| s.path));
+    out.extend(vuuut_db::repos::notices::boards(&state.db).await.into_iter().filter(|b| b.visible).map(|b| b.path));
+    out.push(state.admin_slug());
+    if state.settings.get_bool(vuuut_core::affiliates::SETTING_ENABLED) {
+        out.extend(text(state, vuuut_core::affiliates::SETTING_LINK_PREFIX));
+    }
+    out
+}
+
 /// Everything this site answers at.
 pub async fn all(state: &AppState) -> Result<Value, String> {
     let on = |key: &str| state.settings.get_bool(key);
@@ -202,7 +215,9 @@ pub async fn all(state: &AppState) -> Result<Value, String> {
 
 /// Move the blog (`"blog"`; `""` is the top of the address) and any of the
 /// apps (`"apps": {"ecom": "store"}`). All of it or, when one of the folders
-/// cannot be used, none. With `"try": true` nothing is moved: it only says
+/// cannot be used, none. `"pages_on_top"` says whether the apps' general pages
+/// (`/about/`, `/contact/`) are at the top of the address; there they are in
+/// the way when that is another website's. With `"try": true` nothing is moved: it only says
 /// whether it could be.
 pub async fn set(state: &AppState, wanted: &Value) -> Result<(), String> {
     let mut writes: Vec<(&str, Value)> = Vec::new();
@@ -257,6 +272,14 @@ pub async fn set(state: &AppState, wanted: &Value) -> Result<(), String> {
             }
         }
         writes.push((setting, json!(folder)));
+    }
+
+    // A blog that moves into a folder does so because the top is another
+    // website's, and one that moves back because it no longer is.
+    let on_top =
+        wanted["pages_on_top"].as_bool().or_else(|| wanted["blog"].as_str().map(|b| b.trim_matches('/').is_empty()));
+    if let Some(on_top) = on_top {
+        writes.extend(vuuut_core::top_pages::ALL.iter().map(|app| (app.setting, json!(on_top))));
     }
 
     if wanted["try"] == true {

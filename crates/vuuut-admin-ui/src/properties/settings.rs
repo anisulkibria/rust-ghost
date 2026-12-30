@@ -73,8 +73,9 @@ pub(crate) async fn property_settings_page(
 <div class="card padded rise" style="--i:3">
 <label class="ec-urlfield"><span class="ec-urlfield-label">Catalogue</span>
 <span class="ec-urlfield-box"><span class="ec-urlfield-site">{site}/</span><input name="{b_key}" value="{base}" placeholder="properties" maxlength="80" spellcheck="false" autocomplete="off"><span class="ec-urlfield-site">/property-name/</span></span></label>
-<p class="muted" style="margin:8px 0 0">Properties, types (…/type/house/), agents (…/agent/name/), saved properties and the compare page all live under this address.</p>
+<p class="muted" style="margin:8px 0 0">Properties, types (…/type/house/), saved properties and the compare page all live under this address.</p>
 </div>
+<div class="card rows rise" style="--i:3;margin-top:12px">{top}</div>
 <div class="section">Enquiries</div>
 <div class="card rows rise" style="--i:3">
 {enquiries}
@@ -102,6 +103,7 @@ pub(crate) async fn property_settings_page(
             currency = row("sell", "amber", "Currency", "Set in Payments.", &format!(r#"<a href="/vuuut/payments/#currency">{}</a>"#, esc(&s.currency))),
             b_key = p::SETTING_BASE_PATH,
             base = esc(&s.paths.base),
+            top = crate::top_pages::row(&state, &p::TOP_PAGES, &s.paths.base),
             site = esc(site.trim_end_matches('/')),
             enquiries = row("mail", "amber", "Enquiry and viewing forms", "“Contact the agent” and “Request a viewing” on every property page.", &switch(p::SETTING_ENQUIRIES, s.enquiries)),
             n_key = p::SETTING_NOTIFY_EMAIL,
@@ -138,7 +140,7 @@ pub(crate) async fn property_settings_save(
             "Enter an available address of up to three parts, using letters, numbers and dashes.",
         );
     };
-    if paths != current.paths {
+    if paths.base != current.paths.base {
         let admin = state.admin_slug();
         if vuuut_core::admin_address::suffix(&paths.base, &admin).is_some() {
             return flash_to(SETTINGS, "error", "Choose an address outside the admin.");
@@ -176,6 +178,7 @@ pub(crate) async fn property_settings_save(
         (p::SETTING_AREA_UNIT, serde_json::json!(unit.key())),
         (p::SETTING_SHOW_SOLD, serde_json::json!(flag(p::SETTING_SHOW_SOLD))),
         (p::SETTING_BASE_PATH, serde_json::json!(paths.base)),
+        (p::SETTING_TOP_PAGES, crate::top_pages::chosen(&state, &p::TOP_PAGES, |k| form.contains_key(k))),
         (p::SETTING_ENQUIRIES, serde_json::json!(flag(p::SETTING_ENQUIRIES))),
         (p::SETTING_NOTIFY_EMAIL, serde_json::json!(notify)),
         (p::SETTING_SHOW_AGENT_CONTACT, serde_json::json!(flag(p::SETTING_SHOW_AGENT_CONTACT))),

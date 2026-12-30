@@ -123,8 +123,7 @@ pub(crate) mod catalogue {
     }
 
     async fn settings(deps: &HelperDeps) -> vuuut_core::Result<rules::Settings> {
-        let stored: std::collections::HashMap<String, String> =
-            vuuut_db::repos::settings::all(&deps.pool).await?.into_iter().map(|s| (s.key, s.value)).collect();
+        let stored = vuuut_db::repos::settings::values(&deps.pool).await?;
         Ok(rules::Settings::read(|k| stored.get(k).cloned()))
     }
 

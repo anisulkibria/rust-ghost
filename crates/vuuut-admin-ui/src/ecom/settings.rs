@@ -362,6 +362,7 @@ pub(crate) async fn ecom_settings_save(
         ("ecom_base_path", serde_json::json!(base_path)),
         ("ecom_product_path", serde_json::json!(product_path)),
         ("ecom_collections_path", serde_json::json!(collections_path)),
+        (rules::SETTING_TOP_PAGES, crate::top_pages::chosen(&state, &rules::TOP_PAGES, |k| form.contains_key(k))),
     ];
     for (key, value) in writes {
         // The Payments form owns these fields. Keep accepting older forms
@@ -492,7 +493,9 @@ fn address_section(state: &AppState, s: &Settings) -> String {
 <span class="ec-urlfield-box"><span class="ec-urlfield-site">{site_e}/{base}/</span><input name="ecom_collections_path" id="ec-collections-path" value="{collections}" maxlength="40" placeholder="collections" spellcheck="false" autocomplete="off"><span class="ec-urlfield-site">/collection-name/</span></span></label>
 <p class="muted ec-hint">One word for the collections pages — <code>collections</code>, or <code>categories</code>, <code>departments</code>, <code>ranges</code>. Empty means <code>collections</code>.</p>
 <p class="muted ec-hint">Old addresses keep working: they redirect (301) to the new ones, so shared links and search results are not lost. With products directly in the store, a product cannot be called cart, checkout, collections, orders, account, downloads, dashboard, policies, assets or products.</p>
-</div>"##,
+</div>
+<div class="card rows rise" style="--i:3;margin-top:12px">{top}</div>"##,
+        top = crate::top_pages::row(state, &rules::TOP_PAGES, &s.base_path),
         site_e = esc(site),
         base = esc(&s.base_path),
         product = esc(&s.product_path),

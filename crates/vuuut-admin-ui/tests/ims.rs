@@ -388,25 +388,34 @@ async fn the_website_admissions_results_and_portal() {
     sample(&f).await;
     for p in [
         "/institute/",
-        "/institute/programs/",
-        "/institute/programs/grade-6/",
-        "/institute/departments/",
-        "/institute/faculty/",
-        "/institute/calendar/",
-        "/institute/admissions/",
-        "/institute/admissions/status/",
-        "/institute/results/",
-        "/institute/portal/",
+        "/programs/",
+        "/programs/grade-6/",
+        "/departments/",
+        "/faculty/",
+        "/calendar/",
+        "/admissions/",
+        "/admissions/status/",
+        "/results/",
+        "/portal/",
     ] {
         let r = site(&f.state, "GET", p, &[], None).await;
         assert_eq!(r.status, StatusCode::OK, "{p}");
         assert!(r.body.contains(r#"class="vi""#), "{p}");
+    }
+    for (old, now) in [
+        ("/institute/admissions/", "/admissions/"),
+        ("/institute/admissions/status/", "/admissions/status/"),
+        ("/institute/programs/grade-6/", "/programs/grade-6/"),
+        ("/institute/faculty/", "/faculty/"),
+    ] {
+        assert_eq!(site(&f.state, "GET", old, &[], None).await.location, now, "{old}");
     }
     // IMS notices moved to Tools → Notice board: the old address redirects.
     let old = site(&f.state, "GET", "/institute/notices/", &[], None).await;
     assert!(old.status.is_redirection(), "{}", old.status);
     let home = site(&f.state, "GET", "/institute/", &[], None).await;
     assert!(home.body.contains("Greenfield Model School"));
+    assert!(home.body.contains(r#"href="/admissions/""#) && !home.body.contains("/institute/admissions/"));
     assert!(!home.body.contains("Staff meeting"), "staff notices stay off the site");
 
     // apply: too fast is quietly dropped; a real one gets a reference
@@ -427,7 +436,7 @@ async fn the_website_admissions_results_and_portal() {
     };
     let owned = form(&fast);
     let pairs: Vec<(&str, &str)> = owned.iter().map(|(k, v)| (*k, v.as_str())).collect();
-    site(&f.state, "POST", "/institute/admissions/", SITE, Some(&pairs)).await;
+    site(&f.state, "POST", "/admissions/", SITE, Some(&pairs)).await;
     assert_eq!(
         sqlx::query_scalar::<_, i64>("SELECT COUNT(*) FROM ims_applications WHERE email = 'parent@example.com'")
             .fetch_one(&f.state.db)
@@ -438,13 +447,13 @@ async fn the_website_admissions_results_and_portal() {
     let slow = (now - 10_000).to_string();
     let owned = form(&slow);
     let pairs: Vec<(&str, &str)> = owned.iter().map(|(k, v)| (*k, v.as_str())).collect();
-    let r = site(&f.state, "POST", "/institute/admissions/", SITE, Some(&pairs)).await;
+    let r = site(&f.state, "POST", "/admissions/", SITE, Some(&pairs)).await;
     assert!(r.location.contains("APP-"), "{}", r.location);
     let reference = one(&f, "SELECT ref FROM ims_applications WHERE email = 'parent@example.com'").await;
     let r = site(
         &f.state,
         "POST",
-        "/institute/admissions/status/",
+        "/admissions/status/",
         SITE,
         Some(&[("ref", &reference), ("email", "PARENT@example.com")]),
     )
@@ -457,21 +466,20 @@ async fn the_website_admissions_results_and_portal() {
             .fetch_one(&f.state.db)
             .await
             .unwrap();
-    let r = site(&f.state, "POST", "/institute/results/", SITE, Some(&[("admission_no", &no), ("dob", &dob)])).await;
+    let r = site(&f.state, "POST", "/results/", SITE, Some(&[("admission_no", &no), ("dob", &dob)])).await;
     assert!(r.body.contains("Half-yearly Examination"));
-    let r = site(&f.state, "POST", "/institute/results/", SITE, Some(&[("admission_no", &no), ("dob", "1990-01-01")]))
-        .await;
+    let r = site(&f.state, "POST", "/results/", SITE, Some(&[("admission_no", &no), ("dob", "1990-01-01")])).await;
     assert!(r.location.contains("error="));
 
     // the portal: a guardian sees their child, a stranger sees no record
     let guardian = one(&f, &format!("SELECT guardian_email FROM ims_students WHERE admission_no = '{no}'")).await;
     let name = one(&f, &format!("SELECT name FROM ims_students WHERE admission_no = '{no}'")).await;
     let cookie = member(&f, &guardian, "Guardian").await;
-    let r = site(&f.state, "GET", "/institute/portal/", &[("cookie", &cookie)], None).await;
+    let r = site(&f.state, "GET", "/portal/", &[("cookie", &cookie)], None).await;
     assert!(r.body.contains(&name), "the guardian's child is shown");
     assert!(r.body.contains("Attendance"));
     let stranger = member(&f, "someone@example.com", "Someone").await;
-    let r = site(&f.state, "GET", "/institute/portal/", &[("cookie", &stranger)], None).await;
+    let r = site(&f.state, "GET", "/portal/", &[("cookie", &stranger)], None).await;
     assert!(r.body.contains("no student record uses this email"), "{}", r.body);
     assert!(!r.body.contains(&name));
 }

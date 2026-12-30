@@ -90,6 +90,18 @@ and versions follow the policy below.
 
 ### Changed
 
+- The general pages an app makes are at the top of the site. A portfolio's
+  About, Contact, Services, Résumé and team pages are at `/about/` and
+  `/contact/` instead of `/portfolio/about/` and `/portfolio/contact/`; its
+  projects stay at `/portfolio/{name}/`. The same goes for the pages of an
+  institute (`/admissions/`, `/faculty/`, `/results/`…), the agents of a
+  property agency (`/agents/`, `/agent/{name}/`) and a store's policies
+  (`/policies/refund/`). The old addresses redirect, and links in menus and in
+  pages made with the page builder are updated by themselves. The placeholder
+  About page of a new site makes way while nobody has edited it; a page, route
+  or redirect of your own at such an address keeps it, and the app's page then
+  stays in its folder. Each app's settings have a switch, "General pages at the
+  top of the site".
 - The accent color under Settings → General reaches every theme. Wayletter and
   Wellspring take all their color from it, and words on it, on buttons, badges
   and the box that asks readers to subscribe, turn dark when the accent is too
