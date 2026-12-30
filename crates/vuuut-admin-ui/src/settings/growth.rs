@@ -452,7 +452,7 @@ pub(crate) async fn signup_forms_page(
     growth_shell(actor_role, &user, "Signup forms", "signup", flash_banner(&q), body)
 }
 
-/// Social & Growth → Vuuut Explore: a directory of Vuuut sites, coming soon.
+/// Sharing → Vuuut Explore: whether the public directory shows this site.
 pub(crate) async fn explore_page(
     State(state): State<AppState>,
     headers: HeaderMap,
@@ -462,6 +462,19 @@ pub(crate) async fn explore_page(
         Ok(a) => (a.user, a.role),
         Err(r) => return r,
     };
+    use vuuut_api::explore;
+    let (listed, hosted) = (explore::listed(&state), explore::on_platform(&state));
+    let private = state.settings.get_bool("is_private");
+    let switch = |icon: &str, tint: &str, name: &str, title: &str, detail: &str, on: bool| {
+        format!(
+            r#"<div class="row"><span class="ic tint-{tint}">{ic}</span><div class="body"><span class="title">{title}</span><span class="detail">{detail}</span></div>
+<div class="trailing"><label class="switch"><input type="checkbox" name="{name}" value="1"{ck} aria-label="{title}" onchange="this.form.requestSubmit()"><span class="track"><span class="thumb"></span></span></label></div></div>"#,
+            ic = svg(icon),
+            title = esc(title),
+            detail = esc(detail),
+            ck = if on { " checked" } else { "" },
+        )
+    };
     let point = |icon: &str, tint: &str, title: &str, detail: &str| {
         format!(
             r#"<div class="row"><span class="ic tint-{tint}">{ic}</span><div class="body"><span class="title">{title}</span><span class="detail">{detail}</span></div></div>"#,
@@ -470,34 +483,57 @@ pub(crate) async fn explore_page(
             detail = esc(detail),
         )
     };
-    let body = format!(
-        r#"<div class="card padded sg-soon rise" style="--i:1">
-<span class="ic tint-purple">{ic}</span>
-<div><span class="chip scheduled">Coming soon</span>
-<h2>Vuuut Explore</h2>
-<p>A public directory of publications built on Vuuut, where readers browse by topic and find sites like yours — and where your site can be found.</p></div></div>
-<div class="section">What it will do</div>
-<div class="card rows rise" style="--i:2">{a}{b}{c}</div>
-<p class="muted rise" style="--i:3;margin:14px 4px 0">Nothing is shared yet. When Explore opens, listing your site will be a choice you make here — private sites and local addresses will never be listed.</p>"#,
-        ic = svg("search"),
-        a = point(
-            "globe",
-            "teal",
-            "List your publication",
-            "Your title, description, icon and topics in a directory readers can browse."
-        ),
-        b = point(
+    let how = match (hosted, listed) {
+        (true, true) => "Vuuut Pro lists the sites it hosts. Switch this off and yours leaves Explore within about a day.",
+        (true, false) => "This site is kept out of Explore.",
+        (false, true) => "This site tells Explore about itself once a day.",
+        (false, false) => "Nothing is sent to Explore. When you switch this on, this site tells Explore about itself once a day.",
+    };
+    // The growth numbers travel with the daily update, which a hosted site
+    // does not send.
+    let growth = if hosted || !listed {
+        String::new()
+    } else {
+        switch(
             "trending",
             "green",
-            "Rank by growth, if you choose",
-            "Opt in to share member growth so active publications rise; the exact numbers stay private."
-        ),
-        c = point(
-            "group",
+            "explore_ping_growth",
+            "Share growth",
+            "Sends the number of members and the monthly revenue along, which moves the site up in the lists. Explore never shows the numbers.",
+            state.settings.get_bool("explore_ping_growth"),
+        )
+    };
+    let see = if listed && !private {
+        let site = state.site_url();
+        let host = site.split("://").nth(1).unwrap_or(&site);
+        format!(
+            r#"<p class="rise" style="--i:3;margin:16px 4px 0"><a class="btn tonal small" href="{}/search/?q={}" target="_blank" rel="noopener">{} See it in Explore</a></p>"#,
+            explore::EXPLORE,
+            esc(&crate::saving::url_value(host)),
+            svg("open"),
+        )
+    } else {
+        String::new()
+    };
+    let note = if private {
+        r#"<p class="muted rise" style="--i:3;margin:14px 4px 0">This site is private, so Explore does not show it, whatever is chosen here.</p>"#
+    } else {
+        ""
+    };
+    let body = format!(
+        r#"<form method="post" action="/vuuut/growth/explore/">
+<div class="card rows rise" style="--i:1">{list}{growth}</div></form>{see}{note}
+<div class="section rise" style="--i:4">What Explore shows</div>
+<div class="card rows rise" style="--i:4">{a}{b}{c}</div>"#,
+        list = switch("globe", "teal", "explore_listing", "List this site", how, listed),
+        a = point(
+            "globe",
             "blue",
-            "Grow from the network",
-            "Readers who find you there subscribe in one click, and your recommendations show up beside you."
+            "What your site says about itself",
+            "Its name, description, icon, language and theme, and a picture of its home page."
         ),
+        b = point("posts", "amber", "The latest posts", "Their titles and first lines, with links that lead to your site."),
+        c = point("lock", "purple", "Nothing else", "No members, no staff and no addresses. Everything shown is already public on your site."),
     );
     growth_shell(actor_role, &user, "Vuuut Explore", "explore", flash_banner(&q), body)
 }
@@ -517,13 +553,49 @@ pub(crate) async fn growth_save(
     }
 }
 
-/// Explore's old opt-ins. Vuuut Explore is not open yet, so nothing is
-/// saved or sent; the post lands on the coming-soon page.
-pub(crate) async fn growth_explore_save(State(state): State<AppState>, headers: HeaderMap) -> Response {
+/// The switches of the Explore page. A site that is switched on says so right
+/// away, so that its owner can go and look.
+pub(crate) async fn growth_explore_save(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Form(form): Form<HashMap<String, String>>,
+) -> Response {
     if let Err(r) = require_role(&state, &headers, Role::Administrator).await {
         return r;
     }
-    Redirect::to("/vuuut/sharing/explore/").into_response()
+    const PAGE: &str = "/vuuut/sharing/explore/";
+    use vuuut_api::explore;
+    let on = |k: &str| form.get(k).is_some_and(|v| v == "1");
+    let (was, list) = (explore::listed(&state), on("explore_listing"));
+    let mut saved = state
+        .settings
+        .set(&state.db, "explore_listing", &serde_json::Value::String(if list { "on" } else { "off" }.into()))
+        .await;
+    // The second switch is only on the page while the first is on.
+    if saved.is_ok() && was {
+        saved = state
+            .settings
+            .set(&state.db, "explore_ping_growth", &serde_json::Value::Bool(list && on("explore_ping_growth")))
+            .await;
+    }
+    if let Err(e) = saved {
+        return crate::tools::tool_flash(PAGE, "error", &e.message());
+    }
+    if list && !was && !explore::on_platform(&state) {
+        let state = state.clone();
+        tokio::spawn(async move {
+            if let Err(e) = explore::ping(&state).await {
+                tracing::info!("Vuuut Explore was not updated: {}", e.message());
+            }
+        });
+    }
+    let said = match (list, was) {
+        (true, true) => "Saved.",
+        (true, false) => "This site is on its way to Explore.",
+        (false, true) => "This site leaves Explore within about a day.",
+        (false, false) => "Saved.",
+    };
+    crate::tools::tool_flash(PAGE, "ok", said)
 }
 
 // --- recommendations ---------------------------------------------------------

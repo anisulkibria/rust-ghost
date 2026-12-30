@@ -619,10 +619,37 @@ async fn growth_lives_in_growth_and_social_sharing() {
     let s = get(&f.state, "/sharing/signup-forms/?sf_layout=minimal", &cookie).await;
     assert!(s.body.contains(r#"action="/vuuut/sharing/signup-forms/""#) && s.body.contains("data-button-color"));
 
-    // Explore is a coming-soon page that offers nothing to switch on
-    let e = get(&f.state, "/sharing/explore/", &cookie).await;
-    assert!(e.body.contains("Vuuut Explore") && e.body.contains("Coming soon"));
-    assert!(!e.body.contains("Ghost Explore") && !e.body.contains("explore_ping"));
+    // Explore: nobody has chosen, so a site on its own server is not listed
+    let explore = "/sharing/explore/";
+    let e = get(&f.state, explore, &cookie).await;
+    assert!(e.body.contains("List this site") && e.body.contains("Nothing is sent to Explore"));
+    assert!(!e.body.contains("Ghost Explore") && !e.body.contains("Share growth") && !e.body.contains("Coming soon"));
+    assert_eq!((vuuut_api::explore::chosen(&f.state), vuuut_api::explore::listed(&f.state)), (None, false));
+
+    // The address of this site is local, so switching it on sends nothing
+    let r = post(&f.state, "/growth/explore/", &cookie, &[("explore_listing", "1")]).await;
+    assert!(r.location.starts_with("/vuuut/sharing/explore/"), "{}", r.location);
+    assert_eq!(vuuut_api::explore::chosen(&f.state), Some(true));
+    let e = get(&f.state, explore, &cookie).await;
+    assert!(e.body.contains("Share growth") && e.body.contains("See it in Explore"));
+    post(&f.state, "/growth/explore/", &cookie, &[("explore_listing", "1"), ("explore_ping_growth", "1")]).await;
+    assert!(f.state.settings.get_bool("explore_ping_growth"));
+
+    // Off is off for the numbers too
+    post(&f.state, "/growth/explore/", &cookie, &[("explore_ping_growth", "1")]).await;
+    assert_eq!(vuuut_api::explore::chosen(&f.state), Some(false));
+    assert!(!f.state.settings.get_bool("explore_ping_growth"));
+
+    // On Vuuut Pro a site is listed until its owner says otherwise
+    let mut hosted = f.state.clone();
+    let mut config = (*hosted.config).clone();
+    config.host_settings = serde_json::json!({"platform": {"secret": "s".repeat(40)}});
+    hosted.config = std::sync::Arc::new(config);
+    assert!(!vuuut_api::explore::listed(&hosted), "it was switched off");
+    f.state.settings.set(&f.state.db, "explore_listing", &serde_json::json!("")).await.unwrap();
+    assert!(vuuut_api::explore::listed(&hosted) && !vuuut_api::explore::listed(&f.state));
+    let e = get(&hosted, explore, &cookie).await;
+    assert!(e.body.contains("Vuuut Pro lists the sites it hosts") && !e.body.contains("Share growth"));
 }
 
 #[tokio::test]

@@ -8,6 +8,10 @@ and versions follow the policy below.
 
 ### Added
 
+- Vuuut Explore, the public directory of sites made with Vuuut, is open:
+  Settings → Sharing → Vuuut Explore lists a site there, and nothing is sent
+  before that is switched on. Sites hosted on Vuuut Pro are listed by the
+  platform and can be taken off on the same page.
 - Settings → General → Typography: the heading and body font can be any family
   on Google Fonts, found by name, kind or language and shown in its own
   typeface, besides the fonts a device already has. The choice now reaches the

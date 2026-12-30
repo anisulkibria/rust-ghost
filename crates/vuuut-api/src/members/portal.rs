@@ -112,6 +112,10 @@ pub(crate) async fn read_site(State(state): State<AppState>) -> Response {
             "version": vuuut_core::GHOST_VERSION_SAFE,
             "allow_external_signup": signup_access == "all" && !terms_gated,
             "site_uuid": s("site_uuid"),
+            // For Vuuut Explore: what the owner chose, null without a choice.
+            // The theme is told only by a site that is listed there.
+            "explore": crate::explore::chosen(&state),
+            "theme": if crate::explore::listed(&state) { s("active_theme") } else { Value::Null },
         }}),
     )
 }

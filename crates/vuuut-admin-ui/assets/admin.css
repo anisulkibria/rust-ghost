@@ -4419,13 +4419,6 @@ details.sg-rec[open] { background: var(--glass-strong); }
 .rr-order { margin-left: auto; font-size: 12px; padding: 4px 10px; border-radius: 999px; background: color-mix(in srgb, var(--on-surface) 5%, transparent); }
 .rr-then { margin: 12px 0 0; font-size: 13px; color: var(--on-surface-variant); }
 @media (max-width: 760px) { .rr-order { margin-left: 0; } }
-/* Vuuut Explore, coming soon */
-.sg-soon { display: flex; gap: 18px; align-items: flex-start; margin-top: 18px; }
-.sg-soon > .ic { flex: none; width: 56px; height: 56px; border-radius: 18px; }
-.sg-soon > .ic svg { width: 28px; height: 28px; }
-.sg-soon h2 { margin: 8px 0 6px; font-size: 22px; }
-.sg-soon p { margin: 0; max-width: 64ch; color: var(--on-surface-variant); line-height: 1.55; }
-@media (max-width: 560px) { .sg-soon { flex-direction: column; } }
 .sm-section-text small { font-size: 12.5px; color: var(--on-surface-variant); line-height: 1.45; }
 .sm-section-mark { position: absolute; top: 14px; right: 16px; font-size: 11px; font-weight: 700; letter-spacing: .04em;
   text-transform: uppercase; color: var(--primary); }

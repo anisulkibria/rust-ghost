@@ -980,6 +980,13 @@
     "value": "false"
   },
   {
+    "group": "explore",
+    "key": "explore_listing",
+    "type": "string",
+    "flags": "",
+    "value": ""
+  },
+  {
     "group": "multilingual",
     "key": "locales_enabled",
     "type": "array",

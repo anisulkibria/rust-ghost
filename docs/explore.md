@@ -1,31 +1,41 @@
 # Vuuut Explore
 
-Explore is a public directory of sites built on Vuuut, at vuuut.com. Readers
-browse it by topic and subscribe to a site in one click, and a site can choose
-to be listed. It will be its own app, **`vuuut-explore`**, a sibling repo like
-`vuuut-pro`, built after launch.
+[Explore](https://explore.vuuut.com) is the public directory of sites built on
+Vuuut. Readers browse it by topic and language, and go from there to the site.
+It is an app of its own, **`vuuut-explore`**, a sibling repo like `vuuut-pro`.
 
-This file is the contract between the CMS and that app. The CMS side is
-written to it now, so `vuuut-explore` can be built and deployed later without
-changing the CMS.
+This file is the contract between the CMS and that app.
 
-## What the CMS has today
+## How a site gets there
+
+| The site | How Explore learns of it | Listed |
+|---|---|---|
+| Hosted on Vuuut Pro (customers' sites, the owner's own, theme demos) | Explore reads the platform's list, `GET /api/platform/explore`, every ten minutes | Unless its owner switches it off |
+| On a server of its own | The daily update below | Once its owner switches it on |
+| Any | Somebody types its address at `/add/` | Unless its owner switched it off |
+
+Never listed: private sites, sites with a password before them, staging copies
+and sites on local addresses.
+
+## In the CMS
 
 - **Settings → Sharing → Vuuut Explore** (`admin-ui/src/settings/growth.rs`,
-  `explore_page`) is a "Coming soon" page describing what Explore will do.
-  Nothing on it can be switched on yet.
-- **`crates/vuuut-api/src/explore.rs`** holds the sender:
-  - `spawn` would start the daily sync. It does nothing until Explore opens.
-  - `ping` builds the payload below and posts it to `EXPLORE_URL`.
-- **Settings keys** (Ghost's, kept): `explore_ping` (list the site) and
-  `explore_ping_growth` (also share growth numbers). Both are off by default.
+  `explore_page`) has the switches.
+- **`explore_listing`** (`site_settings`, migration 1054) holds the choice:
+  `on`, `off`, or empty while nobody has chosen. `vuuut_api::explore::listed`
+  says what follows from it.
+- **`explore_ping_growth`** (Ghost's key): also send growth numbers. Off by
+  default. Ghost's other key, `explore_ping`, is on in every database that
+  was ever made, so it says nothing about what the owner wants and is not read.
+- **`crates/vuuut-api/src/explore.rs`** sends the update: `spawn` once a day,
+  and the switch itself right away.
+- **`GET /members/api/site/`** has two fields for Explore: `explore` (`true`,
+  `false`, or `null` without a choice) and `theme` (only from a listed site).
 
-## The request
-
-Once a day, a site that has opted in sends:
+## The daily update
 
 ```
-POST https://vuuut.com/explore/api/update
+POST https://explore.vuuut.com/api/update
 Content-Type: application/json
 User-Agent: Vuuut/<version> (explore; +https://vuuut.com)
 ```
@@ -48,47 +58,27 @@ User-Agent: Vuuut/<version> (explore; +https://vuuut.com)
 }
 ```
 
-| Field | Meaning |
-|---|---|
-| `vuuut` | The site's Vuuut version |
-| `ghost` | The Ghost release it is compatible with |
-| `site_uuid` | The site's permanent id (setting `site_uuid`). Use it as the key: the URL can change |
-| `url` | The public address |
-| `theme` | Active theme's folder name |
-| `facebook`, `twitter` | The site's social handles, or empty |
-| `posts_total`, `posts_first`, `posts_last` | Published posts: count, first and latest publish time (UTC) |
-| `members_total` | Only with `explore_ping_growth` on |
-| `mrr` | Only with `explore_ping_growth` on and a live Stripe connection: monthly recurring revenue per currency, in the smallest unit (cents); yearly plans divided by 12 |
+`members_total` is sent only with `explore_ping_growth` on, and `mrr` only when
+there is also a live Stripe connection: monthly recurring revenue per currency,
+in the smallest unit, yearly plans divided by 12.
 
-**Never sent:** sites marked private, and sites whose address is `localhost`
-or a private, loopback or link-local IP. The CMS checks both before sending.
+**Never sent:** by a hosted site, a staging copy, a private site, or one whose
+address is `localhost` or a private, loopback or link-local IP.
 
 **Response:** any 2xx means accepted. The CMS logs anything else and tries
 again the next day. The body is ignored.
 
-## What `vuuut-explore` needs to do
+## What Explore does with it
 
-1. **Receive** `POST /explore/api/update`, validate the JSON, and upsert the
-   site by `site_uuid`.
-2. **Verify the site before listing it.** The request has no credentials,
-   so anyone could post any URL. Before a site appears, fetch
-   `<url>/members/api/site/` and check that it answers as a Vuuut site; a
-   site that stops answering drops out. (A signed request can be added to
-   the contract later if needed, as `X-Vuuut-Signature`, the way webhooks
-   are signed.)
-3. **Enrich** from the site's public pages: title, description, icon, cover
-   and accent colour from `/members/api/site/`, and topics from its tags.
-4. **Publish the directory** on vuuut.com: browse by topic, search, and a
-   "subscribe" button that opens the site's own Portal signup.
-5. **Rank** by activity (`posts_last`, `posts_total`) and, for sites that
-   opted in, growth (`members_total`, `mrr`). Show ranks only, never the
-   raw numbers.
-6. **Remove** a site on request, and when its updates stop for 30 days.
+The request has no credentials, so nothing in it is shown. It only says that
+there is a site. Explore then looks at the site itself:
 
-## What changes in the CMS when Explore opens
-
-- `explore::spawn` starts the daily `ping` (with a random delay so sites
-  don't all send at once).
-- The Explore settings page gets the two switches (`explore_ping`,
-  `explore_ping_growth`) in place of "Coming soon".
-- If vuuut.com moves the endpoint, change `EXPLORE_URL` in `explore.rs`.
+1. `<url>/members/api/site/` for its name, description, icon, cover, accent
+   color, `site_uuid` and the owner's choice, the home page for the rest, and
+   `/rss/` for the latest posts. A site that is not made with Vuuut is refused.
+2. Every site is looked at about once a day. One that does not answer for three
+   days leaves the pages, and after 30 days it is forgotten. The same happens
+   to a site whose daily updates stop for 30 days.
+3. A second address with the same `site_uuid` is taken for the site only when
+   the first one leads there or no longer answers.
+4. Growth decides about the order of the lists. The numbers are never shown.

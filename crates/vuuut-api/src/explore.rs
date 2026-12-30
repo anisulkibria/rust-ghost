@@ -1,19 +1,57 @@
-//! Vuuut Explore: the public directory of Vuuut sites on vuuut.com, served by
-//! the `vuuut-explore` app. `docs/explore.md` is the contract this file
-//! follows (endpoint, payload, what is never sent); change both together.
+//! Vuuut Explore: the public directory of Vuuut sites, served by the
+//! `vuuut-explore` app. `docs/explore.md` is the contract this file follows
+//! (endpoint, payload, what is never sent); change both together.
 use crate::AppState;
 use serde_json::json;
+use std::time::Duration;
 
+/// Where the directory is.
+pub const EXPLORE: &str = "https://explore.vuuut.com";
 /// Where a listed site sends its daily update.
-pub const EXPLORE_URL: &str = "https://vuuut.com/explore/api/update";
+pub const EXPLORE_URL: &str = "https://explore.vuuut.com/api/update";
 
-/// Explore is not open yet (the admin shows it as coming soon), so the
-/// daily sync does not start and nothing about the site is sent.
-pub fn spawn(state: AppState) {
-    let _ = state;
+/// What the owner chose in Settings → Sharing → Vuuut Explore. `None` while
+/// nobody has.
+pub fn chosen(state: &AppState) -> Option<bool> {
+    match state.settings.get_str("explore_listing").as_deref() {
+        Some("on") => Some(true),
+        Some("off") => Some(false),
+        _ => None,
+    }
 }
+
+/// On Vuuut Pro the platform tells Explore which sites there are, so nothing
+/// has to be sent from here.
+pub fn on_platform(state: &AppState) -> bool {
+    !state.config.host_settings["platform"]["secret"].is_null()
+}
+
+/// Whether Explore shows this site: what the owner chose, and without a
+/// choice, sites on the platform only. A site on its own server says nothing
+/// about itself to anybody until it is told to.
+pub fn listed(state: &AppState) -> bool {
+    chosen(state).unwrap_or_else(|| on_platform(state))
+}
+
+/// Once a day for as long as the site is listed by choice. The first one
+/// waits a random while, so that sites do not all send at once.
+pub fn spawn(state: AppState) {
+    if on_platform(&state) {
+        return;
+    }
+    tokio::spawn(async move {
+        tokio::time::sleep(Duration::from_secs(300 + rand::random::<u64>() % 3300)).await;
+        loop {
+            if let Err(e) = ping(&state).await {
+                tracing::info!("Vuuut Explore was not updated: {}", e.message());
+            }
+            tokio::time::sleep(Duration::from_secs(24 * 3600)).await;
+        }
+    });
+}
+
 pub async fn ping(state: &AppState) -> vuuut_core::Result<()> {
-    if !state.settings.get_bool("explore_ping") {
+    if chosen(state) != Some(true) || on_platform(state) {
         return Ok(());
     }
     let url = state.site_url();

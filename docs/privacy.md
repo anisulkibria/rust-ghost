@@ -53,8 +53,10 @@ Third parties appear only when you add them:
   Threads, Facebook, LinkedIn, Telegram, Discord, Slack): the post you share.
 - **Webmentions and the social web (ActivityPub):** the sites your posts
   link to, and the servers of people who follow your site.
-- **Explore:** your site's public details, to the Vuuut directory at
-  vuuut.com.
+- **Vuuut Explore:** your site's public details, once a day, to the directory
+  at explore.vuuut.com. Off until you switch it on in Settings → Sharing →
+  Vuuut Explore. (Sites hosted on Vuuut Pro are listed there by the platform
+  and can be taken off on the same page.)
 - **Webhooks and integrations:** the addresses you enter.
 - **Hosted analytics** (Vuuut Click, Tinybird) and **Cloudflare** cache
   purging, if configured.
